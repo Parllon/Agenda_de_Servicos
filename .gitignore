@@ -70,3 +70,6 @@ waha/sessions/
 # Pedidos do cadastro do site (nome, e-mail, WhatsApp, fotos) — só no servidor
 # ==========================================
 painel/pedidos/
+
+# Reversa
+.reversa/config.user.toml
