@@ -8,16 +8,12 @@
 
 const { spawn } = require('child_process');
 const C = require('./clientes');
-
-const DOCKER_CONFIG = process.env.DOCKER_CONFIG || '/DATA/.docker';
+const { ambienteDocker } = require('./ambiente-docker');
 
 // Roda um comando capturando stdout+stderr; resolve com o texto, rejeita se sair != 0.
 function rodar(cmd, args, cwd) {
   return new Promise((resolve, reject) => {
-    const proc = spawn(cmd, args, {
-      cwd,
-      env: { ...process.env, DOCKER_CONFIG },
-    });
+    const proc = spawn(cmd, args, { cwd, env: ambienteDocker() });
     let saida = '';
     proc.stdout.on('data', (d) => { saida += d; });
     proc.stderr.on('data', (d) => { saida += d; });

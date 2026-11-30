@@ -4,12 +4,11 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const C = require('./clientes');
-
-const DOCKER_CONFIG = process.env.DOCKER_CONFIG || '/DATA/.docker';
+const { ambienteDocker } = require('./ambiente-docker');
 
 function rodar(cmd, args, cwd) {
   return new Promise((resolve) => {
-    const proc = spawn(cmd, args, { cwd, env: { ...process.env, DOCKER_CONFIG } });
+    const proc = spawn(cmd, args, { cwd, env: ambienteDocker() });
     let saida = '';
     proc.stdout.on('data', (d) => { saida += d; });
     proc.stderr.on('data', (d) => { saida += d; });

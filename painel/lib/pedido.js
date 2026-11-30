@@ -82,7 +82,9 @@ function validarPedido(p) {
   if (!dominioOk(contato.email_google)) falha('Use um e-mail do Gmail ou do iCloud.');
 
   const neg = p.negocio || {};
-  texto(neg.nome, 'nome do negócio');
+  // O nome vai para o .env do cliente, e o Docker Compose expande "$" (ver env.js).
+  // Nos demais campos o "$" é permitido ("R$ 50"), porque não vão para o .env.
+  if (texto(neg.nome, 'nome do negócio').includes('$')) falha('O nome do negócio não pode ter o símbolo $.');
   texto(neg.cidade, 'cidade');
   texto(neg.bairro, 'bairro', { obrigatorio: false });
   texto(neg.instagram, 'instagram', { obrigatorio: false });
@@ -276,8 +278,8 @@ function paraConfig(p, { slug }) {
     WHATSAPP_INSTANCE: 'agendamento',
     WHATSAPP_INSTANCE_CENTRAL: 'agendamento',
     WHATSAPP_PREFIXO_NOME: 'true',
-    // sem # (vira comentário no .env) nem aspas
-    WHATSAPP_PREFIXO_LABEL: nomeNegocio.replace(/[#"'\\]/g, '').slice(0, LIMITES.prefixoLabel).trim(),
+    // sem # (vira comentário no .env), aspas nem $ (o Compose expande)
+    WHATSAPP_PREFIXO_LABEL: nomeNegocio.replace(/[#"'\\$]/g, '').slice(0, LIMITES.prefixoLabel).trim(),
     CORS_ORIGIN: url,
     LANDING_URL: url,
   };
