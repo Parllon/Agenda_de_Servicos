@@ -70,6 +70,8 @@ function servicoEfetivo() {
 // ===================== HELPERS =====================
 const $ = (id) => document.getElementById(id);
 const moeda = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// SEGURANÇA: todo texto que não é fixo passa por esc() antes de entrar num innerHTML.
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function mostrarPasso(n) {
   state.passo = n;
@@ -187,8 +189,8 @@ async function carregarServicos(profissionalId) {
                     'hover:border-wine flex items-center justify-between';
       b.innerHTML = `
         <span>
-          <span class="block font-medium text-wineDark">${s.nome}</span>
-          <span class="block text-xs text-clay mt-0.5">${s.duracao_min} min</span>
+          <span class="block font-medium text-wineDark">${esc(s.nome)}</span>
+          <span class="block text-xs text-clay mt-0.5">${esc(s.duracao_min)} min</span>
         </span>
         <span class="font-display text-wine text-lg">${moeda(s.valor)}</span>`;
       b.onclick = () => {
@@ -321,16 +323,16 @@ function montarResumo() {
   // Com 1 serviço: uma linha "Serviço". Com 2: uma linha por serviço (e o valor
   // total embaixo é a soma, via servicoEfetivo()).
   const linhasServico = state.servicos.length <= 1
-    ? `<div class="flex justify-between"><span class="text-clay">Serviço</span><span class="font-medium">${serv.nome}</span></div>`
+    ? `<div class="flex justify-between"><span class="text-clay">Serviço</span><span class="font-medium">${esc(serv.nome)}</span></div>`
     : state.servicos.map((s) =>
-        `<div class="flex justify-between"><span class="text-clay">Serviço</span><span class="font-medium">${s.nome}</span></div>`
+        `<div class="flex justify-between"><span class="text-clay">Serviço</span><span class="font-medium">${esc(s.nome)}</span></div>`
       ).join('');
   $('resumo').innerHTML = `
-    <div class="flex justify-between"><span class="text-clay">${(window.__CFG && window.__CFG.labelProfissional) || 'Profissional'}</span><span class="font-medium">${state.profissional.nome}</span></div>
+    <div class="flex justify-between"><span class="text-clay">${esc((window.__CFG && window.__CFG.labelProfissional) || 'Profissional')}</span><span class="font-medium">${esc(state.profissional.nome)}</span></div>
     ${linhasServico}
     <div class="flex justify-between"><span class="text-clay">Data</span><span class="font-medium capitalize">${dataFmt}</span></div>
-    <div class="flex justify-between"><span class="text-clay">Horário</span><span class="font-medium">${state.horario.label}</span></div>
-    <div class="flex justify-between"><span class="text-clay">Cliente</span><span class="font-medium">${state.nome}</span></div>
+    <div class="flex justify-between"><span class="text-clay">Horário</span><span class="font-medium">${esc(state.horario.label)}</span></div>
+    <div class="flex justify-between"><span class="text-clay">Cliente</span><span class="font-medium">${esc(state.nome)}</span></div>
     <div class="border-t border-blush/50 pt-3 flex justify-between text-base">
       <span class="text-wine">Valor</span><span class="font-display text-wine">${moeda(serv.valor)}</span>
     </div>`;
