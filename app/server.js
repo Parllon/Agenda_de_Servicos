@@ -122,6 +122,12 @@ if (CALENDAR_CENTRAL) {
   console.log('[boot] Cenário 2 ativo — agenda central:', CALENDAR_CENTRAL);
 }
 
+// SEGURANÇA: tudo que vem da ficha do salão (parte dela chega do cadastro público)
+// passa por aqui antes de entrar num HTML montado no servidor.
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // Lê o index.html uma vez e injeta o tema (cores/fontes) + textos do negócio.
 // Injetar no servidor (em vez de no JS do navegador) evita o "flash" de tema errado.
 const TEMPLATE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
@@ -132,9 +138,9 @@ function paginaInicial() {
     `<script>window.__CFG=${JSON.stringify({ ...tema.rotulos, permitirDoisServicos: PERMITIR_DOIS_SERVICOS })};</script>`;
   return TEMPLATE
     .replace('<!--TEMA-->', head)
-    .split('{{NOME}}').join(NEGOCIO.nome)
-    .split('{{SUBTITULO}}').join(NEGOCIO.subtitulo)
-    .split('{{CIDADE}}').join(NEGOCIO.cidade)
+    .split('{{NOME}}').join(escHtml(NEGOCIO.nome))
+    .split('{{SUBTITULO}}').join(escHtml(NEGOCIO.subtitulo))
+    .split('{{CIDADE}}').join(escHtml(NEGOCIO.cidade))
     .split('{{T_STEP_PROF}}').join(PERFIL.stepProfissional)
     .split('{{T_TITULO_PROF}}').join(PERFIL.tituloProfissional)
     .split('{{T_SUB_PROF}}').join(PERFIL.subProfissional)
@@ -153,8 +159,8 @@ app.get('/', (_req, res) => res.type('html').send(PAGE_HTML));
 // Scrapers (WhatsApp, Telegram, etc.) lêem as tags og:* e exibem o preview do salão.
 // Visitantes humanos são redirecionados imediatamente para o WhatsApp de contato.
 app.get('/link', (_req, res) => {
-  const titulo = [NEGOCIO.nome, NEGOCIO.subtitulo].filter(Boolean).join(' — ');
-  const descricao = `Agende seu horário com ${NEGOCIO.nome}`;
+  const titulo = escHtml([NEGOCIO.nome, NEGOCIO.subtitulo].filter(Boolean).join(' — '));
+  const descricao = escHtml(`Agende seu horário com ${NEGOCIO.nome}`);
   const waUrl = WA_CONTATO ? `https://wa.me/${WA_CONTATO}` : (LANDING_URL || '/');
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -164,15 +170,15 @@ app.get('/link', (_req, res) => {
   <meta property="og:type" content="website">
   <meta property="og:title" content="${titulo}">
   <meta property="og:description" content="${descricao}">
-  ${OG_IMAGEM ? `<meta property="og:image" content="${OG_IMAGEM}">` : ''}
-  <meta property="og:url" content="${LANDING_URL || waUrl}">
+  ${OG_IMAGEM ? `<meta property="og:image" content="${escHtml(OG_IMAGEM)}">` : ''}
+  <meta property="og:url" content="${escHtml(LANDING_URL || waUrl)}">
   <title>${titulo}</title>
-  <meta http-equiv="refresh" content="0;url=${waUrl}">
+  <meta http-equiv="refresh" content="0;url=${escHtml(waUrl)}">
 </head>
 <body>
   <script>window.location.replace(${JSON.stringify(waUrl)});</script>
   <p style="font-family:sans-serif;text-align:center;margin-top:3rem">Redirecionando para o WhatsApp…</p>
-  <p style="font-family:sans-serif;text-align:center"><a href="${waUrl}">Clique aqui se não for redirecionado</a></p>
+  <p style="font-family:sans-serif;text-align:center"><a href="${escHtml(waUrl)}">Clique aqui se não for redirecionado</a></p>
 </body>
 </html>`;
   res.type('html').send(html);
@@ -574,10 +580,6 @@ function hostPublico() {
 function linkAgenda(alvo = 'todos') {
   if (!AGENDA_SEGREDO) return '';
   return `https://${hostPublico()}/assinar/${agendaIcs.tokenDe(AGENDA_SEGREDO, alvo)}`;
-}
-
-function escHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 // Página "Assinar a agenda": botão para o Calendário do iPhone (webcal://) e para
