@@ -98,7 +98,7 @@
 - [ ] T-17, Roteiro para trocar o número central pelo de reserva
   - Origem no legado: documentação §8.7 (só reconexão por QR)
   - Critério de pronto: passos escritos e testados com o `navalha_de_ouro`
-  - Confiança: 🟡 lacuna; o dono diz ter números de reserva
+  - Confiança: 🟡 o dono tem números de reserva, mas eles **não estão conectados**: o roteiro é "reconectar uma sessão do WAHA", e não "mudar uma variável" _[resposta de 2026-12-01]_
 
 - [ ] T-18, Rotação e prazo dos logs
   - Origem no legado: não existe
@@ -136,7 +136,7 @@ Não há teste de infraestrutura no legado 🟢. Sugeridos:
 
 ## Lacunas Pendentes (🔴)
 
-- Se há cópia de segurança no servidor.
+- ~~Se há cópia de segurança no servidor.~~ Respondida em 2026-12-01: **não há**, e a restauração nunca foi testada. Vira tarefa certa (T-15), e não mais dúvida.
 - Versão do Docker Compose do servidor.
 - Como o `cloudflared` roda de verdade.
 - Capacidade do servidor.

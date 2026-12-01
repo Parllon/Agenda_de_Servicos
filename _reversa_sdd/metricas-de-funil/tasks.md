@@ -84,7 +84,7 @@ Não existem no legado 🟢:
 
 ## Tarefas de Migração de Dados
 
-- [ ] TM-01, Preservar `metricas.db` e fazer cópia de segurança dele (🔴 hoje não há)
+- [ ] TM-01, Preservar `metricas.db` e fazer cópia de segurança dele (🟢 confirmado pelo dono em 2026-12-01: hoje não há)
 - [ ] TM-02, Manter `criado_em` em UTC, `status` com dois valores e os 6 tipos do funil: o painel lê o arquivo do salão diretamente (CT-01)
 - [ ] TM-03, Preservar `trial_ate` dos pedidos existentes
 
@@ -97,6 +97,6 @@ Não existem no legado 🟢:
 
 ## Lacunas Pendentes (🔴)
 
-- Se há cópia de segurança de `metricas.db`.
+- ~~Se há cópia de segurança de `metricas.db`.~~ Respondida em 2026-12-01: não há.
 - Se os sites dos salões enviam eventos de landing page.
 - Quais indicadores e limites de alerta a administração realmente usa.

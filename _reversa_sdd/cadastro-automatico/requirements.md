@@ -28,7 +28,7 @@
 | ID | Regra | RN | Conf. |
 |---|---|---|---|
 | R-01 | O pedido chega por `POST /api/pedidos`, rota pública. Corpo de até 4 MB (fotos em base64), 3 pedidos por hora por IP, CORS só do site | RN-45 | 🟢 |
-| R-02 | Versões aceitas: 1 e 2. A versão 2 acrescenta cor própria e avisos por WhatsApp | — | 🟢 |
+| R-02 | Versões aceitas: 1 e 2. A versão 2 acrescenta cor própria e avisos por WhatsApp. O servidor só **exige** a versão 2 para a cor própria; `avisos_whatsapp` numa versão 1 também é aceito _[Revisão: corrigido]_ | — | 🟢 cor própria · 🟡 intenção sobre os avisos |
 | R-03 | Protocolo `SLT-` mais 6 letras maiúsculas ou números, **gerado pelo site** | — | 🟢 |
 | R-04 | Exige o aceite do termo do teste e da LGPD | RN-46 | 🟢 |
 | R-05 | WhatsApp do dono: `55` + DDD + 9 + 8 dígitos | — | 🟢 |
@@ -38,7 +38,7 @@
 | R-09 | A semana tem 7 dias e ao menos um aberto; o fechamento é depois da abertura | — | 🟢 |
 | R-10 | O almoço (geral ou por profissional) fica dentro do horário de funcionamento e termina depois de começar | — | 🟢 |
 | R-11 | Tema: um dos 8, `auto` ou `custom` (só na versão 2, com cor `#RRGGBB`); perfil entre os 7 | — | 🟢 |
-| R-12 | Textos de até 80 caracteres, sem caracteres de controle. Observações: até 1000, só com quebra de linha | RN-55 | 🟢 |
+| R-12 | Textos de até 80 caracteres (exceção: "horário diferente" do profissional, até 200), sem caracteres de controle. Observações: até 1000, só com quebra de linha _[Revisão: corrigido]_ | RN-55 | 🟢 |
 | R-13 | O nome do negócio **não pode ter `$`**; nos demais campos, "R$ 50" é aceito | RN-55 | 🟢 na `origin/main` (CA-01) |
 | R-14 | A conversão é refeita no servidor: nada que o navegador "já converteu" é confiável | — | 🟢 |
 

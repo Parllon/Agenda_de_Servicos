@@ -212,11 +212,11 @@ Não são requisitos. Uma reconstrução **não deve** copiá-las sem decisão.
 
 ## Lacunas
 
-- 🔴 Se há cópia de segurança no servidor e se a restauração já foi testada.
+- 🟢 _[Resposta do dono, 2026-12-01]_ **Não há cópia de segurança e nenhuma restauração foi testada.** Confirma R-20 e IF-01. É a primeira tarefa a fazer (T-15).
 - 🔴 Versão do Docker Compose do servidor.
 - 🔴 Estado real do túnel e se o `cloudflared` é container ou serviço do sistema.
 - 🔴 Se existem cópias dos scripts na raiz do servidor (a documentação usa `./novo-cliente.sh`).
-- 🔴 Roteiro para trocar o número central de WhatsApp por um dos números de reserva que o dono diz ter.
+- 🟡 _[Resposta do dono, 2026-12-01]_ Os números de reserva **não estão conectados**: a troca exige reconectar uma sessão do WAHA na hora (QR). O roteiro escrito (T-17) continua por fazer.
 - 🔴 Como o servidor reage a uma queda de energia: só se sabe que os containers reiniciam sozinhos.
 
 ## Rastreabilidade de Código

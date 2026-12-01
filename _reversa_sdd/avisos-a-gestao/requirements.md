@@ -124,8 +124,8 @@ Cenário: nada configurado
 
 ## Lacunas
 
-- 🔴 Se os salões usam Telegram, WhatsApp ou os dois (`../code-analysis.md`, §3.11).
-- 🔴 Se há um bot do Telegram único ou um por salão; o comentário do código diz "um bot por sistema", mas o token fica no `.env` de cada salão.
+- 🟢 _[Resposta do dono, 2026-12-01]_ **Hoje os salões usam só o aviso por WhatsApp.** O caminho do Telegram existe no código, mas está sem uso; por isso a falta de chats do Telegram no cadastro automático não afeta ninguém agora.
+- 🟡 Se há um bot do Telegram único ou um por salão: continua sem resposta, e perde urgência enquanto o Telegram estiver sem uso. O comentário do código diz "um bot por sistema", mas o token fica no `.env` de cada salão.
 - 🟡 O cadastro automático não preenche chats do Telegram (ficam vazios); só dá para usá-lo configurando à mão, e o token também é manual.
 
 ## Rastreabilidade de Código

@@ -8,16 +8,15 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": "revisao",
+  "phase": "concluido",
   "completed": [
     "reconhecimento",
     "escavacao",
     "interpretacao",
-    "geracao"
-  ],
-  "pending": [
+    "geracao",
     "revisao"
   ],
+  "pending": [],
   "checkpoints": {
     "scout": {
       "completed_at": "2026-11-27T00:00:00Z",
@@ -79,6 +78,20 @@
         "_reversa_sdd/erd-complete.md",
         "_reversa_sdd/traceability/spec-impact-matrix.md"
       ]
+    },
+    "reviewer": {
+      "completed_at": "2026-12-01T00:00:00Z",
+      "specs_reviewed": 10,
+      "cross_review": "nao_realizada (Codex indisponivel)",
+      "claims_checked_approx": 90,
+      "corrections": 3,
+      "answers_processed": "perguntas 1 a 9 (anteriores) e 10, 11, 12, 15; 13 e 14 seguem abertas",
+      "confidence_overall": "90.3%",
+      "files": [
+        "_reversa_sdd/confidence-report.md",
+        "_reversa_sdd/gaps.md",
+        "_reversa_sdd/questions.md"
+      ]
     }
   },
   "redator_progress": {
@@ -87,16 +100,56 @@
     "conventions": "Specs descrevem o sistema atual; falhas conhecidas citadas por código (MA-02 etc.); desejos D-01 a D-06 em seção separada como não implementados; lacunas dentro de cada spec; perguntas só no questions.md geral",
     "total_files": 42,
     "units": [
-      { "unit": "agendamento-online", "contracts": true, "status": "concluida" },
-      { "unit": "lembretes-e-respostas-whatsapp", "contracts": true, "status": "concluida" },
-      { "unit": "avisos-a-gestao", "contracts": false, "status": "concluida" },
-      { "unit": "agenda-por-assinatura", "contracts": true, "status": "concluida" },
-      { "unit": "personalizacao-por-cliente", "contracts": false, "status": "concluida" },
-      { "unit": "cadastro-automatico", "contracts": true, "status": "concluida" },
-      { "unit": "painel-de-clientes", "contracts": true, "status": "concluida" },
-      { "unit": "almoco-por-profissional", "contracts": false, "status": "concluida" },
-      { "unit": "metricas-de-funil", "contracts": true, "status": "concluida" },
-      { "unit": "provisionamento-e-deploy", "contracts": false, "status": "concluida" }
+      {
+        "unit": "agendamento-online",
+        "contracts": true,
+        "status": "concluida"
+      },
+      {
+        "unit": "lembretes-e-respostas-whatsapp",
+        "contracts": true,
+        "status": "concluida"
+      },
+      {
+        "unit": "avisos-a-gestao",
+        "contracts": false,
+        "status": "concluida"
+      },
+      {
+        "unit": "agenda-por-assinatura",
+        "contracts": true,
+        "status": "concluida"
+      },
+      {
+        "unit": "personalizacao-por-cliente",
+        "contracts": false,
+        "status": "concluida"
+      },
+      {
+        "unit": "cadastro-automatico",
+        "contracts": true,
+        "status": "concluida"
+      },
+      {
+        "unit": "painel-de-clientes",
+        "contracts": true,
+        "status": "concluida"
+      },
+      {
+        "unit": "almoco-por-profissional",
+        "contracts": false,
+        "status": "concluida"
+      },
+      {
+        "unit": "metricas-de-funil",
+        "contracts": true,
+        "status": "concluida"
+      },
+      {
+        "unit": "provisionamento-e-deploy",
+        "contracts": false,
+        "status": "concluida"
+      }
     ],
     "globals_pending": [],
     "completed_files": [

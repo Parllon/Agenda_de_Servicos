@@ -220,7 +220,7 @@ As perguntas e respostas estão em `questions.md` (respondidas em 2026-11-29).
 | L-01 | O que acontece ao fim do teste e se há planos | 🟡 parcial: manual por ora; planos e preços indefinidos (D-04) |
 | L-02 | Quais salões no ar são de verdade, em teste ou pagantes | 🟡 parcial: reais são Bya, Julia e Studio James Barber; falta saber quem paga |
 | L-03 | O que deve acontecer quando o salão apaga ou move um evento no Google | 🟢 respondida (D-01) |
-| L-04 | Se o cancelamento deve ter prazo | 🟡 respondida em parte: deve ter (D-06); falta definir o prazo |
+| L-04 | Se o cancelamento deve ter prazo | 🟢 respondida: deve ter, de **2 horas**, igual para todos os salões (D-06). Falta só decidir se vale também para o `2` |
 | L-05 | Se remarcar deve contar como cancelamento | 🟢 respondida (D-02) |
 | L-06 | Se a resposta `1` deve ser registrada | 🟢 respondida (D-03) |
 | L-07 | Se um dono pode ter mais de um salão | 🔴 aberta, a analisar |
@@ -238,4 +238,4 @@ Vêm das respostas do dono do produto. **Não descrevem o sistema atual.**
 | D-03 | O salão saber quem confirmou presença | RN-24 | 🟡 "seria bom", sem prazo |
 | D-04 | Cobrança automática por uma API de pagamentos | conferência manual | 🟡 intenção futura |
 | D-05 | O dono alterar o próprio salão, refinando a página de cadastro | RN-18 e `permissions.md`: só a administração | 🟢 futuro; **fora do escopo agora** |
-| D-06 | Ter prazo mínimo para cancelar pelo WhatsApp | RN-19: não há prazo. O dono do produto achava que já existia, junto com a antecedência para marcar | 🟡 "seria bom". 🔴 Falta definir o prazo, se é igual para todos os salões, se vale também para o `2` e o que dizer a quem passar dele |
+| D-06 | Ter prazo mínimo para cancelar pelo WhatsApp | RN-19: não há prazo. O dono do produto achava que já existia, junto com a antecedência para marcar | 🟢 decidido em 2026-12-01: **2 horas antes**, igual para todos os salões, e depois disso responder "fale com o salão". 🔴 Falta decidir se vale também para o `2` (remarcar). Não implementado |

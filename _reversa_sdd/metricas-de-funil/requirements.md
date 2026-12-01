@@ -213,7 +213,7 @@ Não são requisitos. Uma reconstrução **não deve** copiá-las sem decisão.
 ## Lacunas
 
 - 🔴 Se os sites dos salões enviam eventos de landing page (só o `slotme_lp` é usado de fato?).
-- 🔴 Se há cópia de segurança de `metricas.db`.
+- 🟢 _[Resposta do dono, 2026-12-01]_ **Não há cópia de segurança** (vale para `metricas.db` também), e a restauração nunca foi testada.
 - 🔴 Quais números a administração usa hoje para decidir (nenhum limite de alerta foi validado com dados reais).
 
 ## Rastreabilidade de Código

@@ -48,9 +48,9 @@
 
 ## Fase 5: Revisão ✅
 
-- [ ] **Revisor** — Revisão cruzada de specs
-- [ ] **Revisor** — Resolução de lacunas com o usuário
-- [ ] **Revisor** — Relatório de confiança final
+- [x] ✅ **Revisor** — Revisão cruzada de specs (por amostragem contra o código; 3 correções; ver `_reversa_sdd/confidence-report.md`)
+- [x] ✅ **Revisor** — Resolução de lacunas com o usuário (respostas 10, 11, 12 e 15 aplicadas; 13 e 14 em aberto, ver `gaps.md`)
+- [x] ✅ **Revisor** — Relatório de confiança final (`_reversa_sdd/confidence-report.md`, 90,3%)
 
 ---
 

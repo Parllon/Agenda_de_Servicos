@@ -73,7 +73,7 @@
 | R-30 | Sem pendente: no central, silêncio; no próprio, "Não encontrei um agendamento ativo no seu número" | RN-35 | 🟢 |
 | R-31 | Com mais de um pendente e resposta `2` ou `3`: **nada é cancelado** e o cliente recebe a lista | RN-22 | 🟢 |
 | R-32 | `1` confirma o mais próximo: grava o mesmo status e responde `confirmado`. Não avisa o salão | RN-24 | 🟢 |
-| R-33 | `2` e `3` apagam o evento da agenda do profissional e a cópia central; só então gravam `cancelado`. Evento inexistente (404 ou 410) conta como apagado | RN-23 | 🟢 |
+| R-33 | `2` e `3` apagam o evento da agenda do profissional e a cópia central; só então gravam `cancelado`. Evento inexistente (404 ou 410) conta como apagado. Agendamento **sem** `google_event_id` também é cancelado, mas só no banco e sem aviso no log de erro (`app/server.js`, `liberarAgenda`) _[Revisão: acrescentado]_ | RN-23 | 🟢 |
 | R-34 | Se a agenda recusar, o horário continua marcado e o cliente é orientado a falar com o salão | RN-23 | 🟢 |
 | R-35 | `2` avisa a gestão como `remarcar` e responde com o link; `3` avisa como `cancelado` e responde com o texto de cancelamento | — | 🟢 |
 | R-36 | Não há prazo mínimo nem confirmação antes de cancelar | RN-19, RN-25 | 🟢 |
@@ -213,8 +213,8 @@ Não são requisitos. Uma reconstrução **não deve** copiá-las sem decisão.
 | D-01 | consultar a agenda antes de cada lembrete | `../questions.md` pergunta 3 |
 | D-02 | separar remarcação de cancelamento | pergunta 5 |
 | D-03 | o salão saber quem confirmou presença | pergunta 6 |
-| D-06 | prazo mínimo para cancelar (valor indefinido) | pergunta 4 |
-| — | números de WhatsApp de reserva: o dono diz que os tem; falta o roteiro de troca | pergunta 8 |
+| D-06 | prazo mínimo para cancelar: **decidido em 2026-12-01**, 2 horas antes do horário, igual para todos os salões; depois disso o cliente é orientado a falar com o salão. Ainda não implementado | perguntas 4 e 15 |
+| — | números de WhatsApp de reserva: o dono os tem, mas não estão conectados (troca = reconectar uma sessão do WAHA); falta o roteiro | perguntas 8 e 11 |
 
 ## Lacunas
 

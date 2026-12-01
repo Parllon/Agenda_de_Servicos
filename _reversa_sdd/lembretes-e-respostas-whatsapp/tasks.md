@@ -65,7 +65,7 @@
 - [ ] T-11, `POST /webhook-whatsapp`: ordem de tratamento e as três ações
   - Origem no legado: `app/server.js`, rota do webhook e `liberarAgenda`
   - Critério de pronto: os cenários de cancelamento e remarcação de `requirements.md`
-  - Confiança: 🟢. **Decidir antes:** prazo para cancelar (D-06); separar remarcação de cancelamento (D-02); registrar o `1` e avisar o salão (D-03); cancelar a cópia central também no caso 404 (WA-08)
+  - Confiança: 🟢. **Decidir antes:** ~~prazo para cancelar (D-06)~~ _decidido em 2026-12-01: 2 horas antes, igual para todos; falta decidir se vale também para o `2`_; separar remarcação de cancelamento (D-02); registrar o `1` e avisar o salão (D-03); cancelar a cópia central também no caso 404 (WA-08)
 
 - [ ] T-12, Rotas `/pendentes` e `/ambiguo`
   - Origem no legado: `app/server.js`
@@ -125,4 +125,4 @@ Não existem no legado 🟢:
 - Se o WAHA reenvia eventos perdidos (afeta a T-13).
 - O valor do prazo para cancelar e a quem ele se aplica (T-11).
 - Qual deve ser o comportamento do lembrete com evento apagado, movido ou Google fora do ar (T-04).
-- Roteiro de troca para o número de reserva, que o dono diz ter.
+- Roteiro de troca para o número de reserva, que o dono tem mas **não está conectado** (troca = reconectar uma sessão do WAHA).

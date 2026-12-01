@@ -179,7 +179,7 @@ Não são requisitos. Uma reconstrução **não deve** copiá-las sem decisão.
 
 - 🔴 Como o Google trata a **primeira ocorrência** quando "hoje" é um dia fechado (a série começa num dia fora do `BYDAY`).
 - 🔴 Se mudar o início de uma série existente com `patch` apaga ocorrências passadas da agenda do dono.
-- 🟡 `code-analysis.md` §7.6 diz que o sistema "recria se a série foi apagada"; o correto é "recria se a série foi apagada **e** o horário ou as folgas mudaram" (R-19 e R-20).
+- ✅ _[Revisão]_ A divergência com `code-analysis.md` §7.6 já está corrigida lá ("recria se a série foi apagada **e** o horário ou as folgas mudaram", R-19 e R-20). Nada pendente.
 - 🟡 Pedidos em que a fase `almoco` falhou e ficaram `pronto`: não há como reprocessar.
 
 ## Rastreabilidade de Código

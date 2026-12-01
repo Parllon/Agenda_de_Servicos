@@ -80,3 +80,68 @@ O WhatsApp pode barrar uma mensagem que o número do SlotMe envia a quem **nunca
 Teste: no `navalha_de_ouro`, marque um horário com o telefone de uma pessoa que concorde em ajudar e que **nunca** conversou com o 5521994985733. A confirmação chegou? O seu próprio número não serve se você já conversou com o número central.
 
 **Resposta: o numero já é quente e funciona, quanto isso eu já tenho outros numeros de backup**
+
+
+---
+
+# Perguntas da revisão
+
+> Geradas pelo Revisor em 2026-12-01. As respostas anteriores (1 a 9) já foram incorporadas às specs. Estas são as que sobraram e só você (ou o servidor) pode responder.
+> Escreva abaixo de cada **Resposta:** e me avise com `reversa`. "Não sei" e "ainda não decidi" valem.
+> As que pedem comando no Zima: rode cada comando em **uma linha só**.
+
+## 10. Cópia de segurança (PD, MF)
+Existe hoje alguma cópia de `clientes/*/banco_dados/` e de `metricas.db` (no Zima ou fora dele)? Já testou restaurar uma?
+**Spec afetada:** `provisionamento-e-deploy`, `metricas-de-funil`
+**Impacto:** se não existe, vira a primeira tarefa de `tasks.md`; os agendamentos de Bya, Julia e Studio James só existem nesses arquivos.
+
+✅ Respondida em 2026-12-01: não há cópia e nenhuma restauração foi testada. Specs PD e MF atualizadas.
+
+**Resposta:** <!-- Não e não testei recuperar -->
+
+## 11. Número de reserva do WhatsApp (LR, PD)
+Se o número central cair ou for bloqueado, qual é o plano? Os números de reserva já estão conectados a uma sessão do WAHA ou seria preciso conectar na hora?
+**Spec afetada:** `lembretes-e-respostas-whatsapp`, `provisionamento-e-deploy`
+**Impacto:** define se o roteiro de troca é "mudar uma variável" ou "refazer a conexão".
+
+✅ Respondida em 2026-12-01: os números de reserva não estão conectados; a troca exige reconectar. Spec PD atualizada.
+
+**Resposta:** <!-- Teria que reconectar -->
+
+## 12. Telegram nos avisos (AG)
+Os salões usam o aviso por Telegram, por WhatsApp ou pelos dois? O bot é um só ou cada salão tem o seu?
+**Spec afetada:** `avisos-a-gestao`
+**Impacto:** decide se o Telegram continua como canal principal e se o cadastro automático precisa preencher o chat.
+
+✅ Respondida em 2026-12-01: só WhatsApp. Spec AG atualizada.
+
+**Resposta:** <!-- No momento so whatsapp -->
+
+## 13. Túnel e Docker no servidor (PD, PL, CA)
+No Zima, o `cloudflared` roda como container ou como serviço? Qual a versão do Docker Compose? Existem endereços no `cloudflared_config.yml` que não têm pasta em `clientes/`?
+Comandos sugeridos, um por vez: `sudo env DOCKER_CONFIG=/DATA/.docker docker compose version`
+**Spec afetada:** `provisionamento-e-deploy`, `cadastro-automatico`
+**Impacto:** fecha 4 lacunas do servidor e a CA-02 (salão antigo "recriado" por endereço diferente da pasta).
+
+⏳ Em aberto ("não sei"): continua 🔴 em `gaps.md`. Dá para descobrir no Zima quando quiser.
+
+**Resposta:** <!-- Não sei -->
+
+## 14. Pedidos com fase que falhou (CA)
+Algum pedido do cadastro automático ficou `pronto` mas com alguma fase em `falhou` (por exemplo, agendas do Google ou almoço)?
+Comando sugerido: `grep -l falhou ~/Agendamento/painel/pedidos/*.json`
+**Spec afetada:** `cadastro-automatico`, `almoco-por-profissional`
+**Impacto:** se houver, o salão está no ar sem agenda ou sem almoço, e hoje não existe botão para refazer só essa fase.
+
+⏳ Em aberto: a resposta descreve como o almoço funciona (série semanal na agenda, o que a spec `almoco-por-profissional` já diz), mas não diz se algum pedido ficou com fase `falhou`. Continua 🔴.
+
+**Resposta:** <!-- O almoço é um evento permanente criado na agenda -->
+
+## 15. Prazo para cancelar (LR)
+Na pergunta 4 você disse que seria bom ter prazo. Sugestão: cancelar pelo WhatsApp só até **2 horas antes**, igual para todos os salões, e depois disso responder "fale com o salão". Serve? Ou outro prazo?
+**Spec afetada:** `lembretes-e-respostas-whatsapp` (D-06)
+**Impacto:** vira requisito 🟢 em vez de desejo; sem resposta, continua sem prazo.
+
+✅ Respondida em 2026-12-01: prazo de 2 horas, igual para todos os salões. D-06 atualizada em `domain.md` e `lembretes-e-respostas-whatsapp`. Falta decidir se vale também para o `2`.
+
+**Resposta:** <!-- Gostei da sugestão -->
