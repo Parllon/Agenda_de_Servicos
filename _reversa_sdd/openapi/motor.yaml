@@ -1,0 +1,616 @@
+openapi: 3.0.3
+info:
+  title: SlotMe — API do motor (um por salão)
+  version: "1.0.0-legado"
+  description: |
+    Gerado pelo Reversa Redator a partir do código da `origin/main` (`9bff85b`). Descreve o que o motor
+    faz **hoje**; não é um desenho novo. Análise estática: nada foi executado.
+
+    Cada salão tem a sua instância, publicada em seu próprio endereço (`https://<salão>.agendamentos.app.br`
+    ou o endereço antigo do salão). Todas as rotas respondem em JSON, salvo as indicadas.
+
+    Escala de confiança nos campos `x-confianca`: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
+
+    **Falhas conhecidas** estão marcadas em `x-falhas` com o código de `code-analysis.md`.
+    Detalhes: `agendamento-online/contracts.md`, `lembretes-e-respostas-whatsapp/contracts.md`,
+    `agenda-por-assinatura/contracts.md`, `personalizacao-por-cliente/design.md`.
+servers:
+  - url: https://{salao}.agendamentos.app.br
+    description: Endereço público do salão (o de salões antigos pode ser outro)
+    variables:
+      salao:
+        default: exemplo
+  - url: http://192.168.1.100:{porta}
+    description: Rede local (PORTA_EXTERNA do salão)
+    variables:
+      porta:
+        default: "8090"
+tags:
+  - name: Agendamento
+    description: Página e API do cliente final
+  - name: Agenda por assinatura
+    description: Calendário `.ics` somente leitura
+  - name: Webhook
+    description: Respostas do WhatsApp (chamadas pelo distribuidor)
+  - name: Página
+    description: HTML do salão
+
+paths:
+  /:
+    get:
+      tags: [Página]
+      summary: Página de agendamento do salão
+      description: |
+        HTML montado uma vez ao subir o processo, com tema, vocabulário e identidade do salão.
+        Nome, subtítulo e cidade são escapados (CA-05, corrigida na `origin/main`).
+      x-confianca: "🟢"
+      responses:
+        "200":
+          description: HTML
+          content:
+            text/html:
+              schema: { type: string }
+
+  /link:
+    get:
+      tags: [Página]
+      summary: Prévia para compartilhamento e redirecionamento ao WhatsApp
+      description: |
+        Devolve as marcas `og:*` do salão e redireciona para `https://wa.me/<contato>`;
+        sem contato, para o endereço do salão. Usada no rodapé das mensagens do modo central.
+      x-confianca: "🟢"
+      responses:
+        "200":
+          description: HTML com `og:title`, `og:description`, `og:image`, `og:url` e redirecionamento
+          content:
+            text/html:
+              schema: { type: string }
+
+  /profissionais:
+    get:
+      tags: [Agendamento]
+      summary: Lista os profissionais
+      description: Devolve só `id`, `nome` e `foto_url`. O `calendar_id` não é exposto.
+      x-confianca: "🟢"
+      responses:
+        "200":
+          description: Lista de profissionais
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Profissional" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+
+  /servicos:
+    get:
+      tags: [Agendamento]
+      summary: Lista os serviços
+      description: |
+        Com `profissionalId`, só os serviços daquele profissional (profissional inexistente devolve `[]`).
+        Sem o parâmetro, todos os serviços.
+        Os `id` mudam a cada carga da ficha (seed): não servem como referência permanente.
+      x-confianca: "🟢"
+      parameters:
+        - name: profissionalId
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Lista de serviços, em ordem de `id`
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Servico" }
+        "400":
+          description: "`profissionalId` não numérico ou menor que 1"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+
+  /horarios-disponiveis:
+    get:
+      tags: [Agendamento]
+      summary: Horários livres de um dia para um profissional
+      description: |
+        Os blocos ocupados vêm só do `freeBusy` do Google Calendar do profissional.
+        Fora da janela, em folga ou em dia bloqueado, devolve **200** com lista vazia e `motivo`.
+        Início respeita o passo da grade e a antecedência mínima; o horário precisa caber no expediente.
+      x-confianca: "🟢"
+      x-falhas:
+        - "MA-04: o campo `errors` do freeBusy é ignorado; agenda sem acesso tende a parecer livre"
+        - "MA-05: o intervalo do dia é montado sem o deslocamento de fuso"
+      parameters:
+        - name: profissionalId
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: data
+          in: query
+          required: true
+          description: Dia no formato AAAA-MM-DD
+          schema: { type: string, format: date }
+        - name: duracaoMin
+          in: query
+          required: false
+          description: Duração em minutos. Padrão 40. A duração vem do navegador e não é conferida (MA-02).
+          schema: { type: integer, default: 40 }
+      responses:
+        "200":
+          description: Horários livres
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HorariosDoDia" }
+        "400":
+          description: Parâmetro ausente ou `profissionalId` inválido
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "404":
+          description: Profissional não encontrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "500":
+          description: Falha ao consultar a disponibilidade
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /dias-disponiveis:
+    get:
+      tags: [Agendamento]
+      summary: Dias de um intervalo com ao menos um horário livre
+      description: |
+        Uma única consulta `freeBusy` para o período. O intervalo é recortado para a janela
+        [hoje, hoje + JANELA_DIAS]; se ficar invertido, devolve `{"disponiveis": []}`.
+        Pula folgas e, se ligado, o dia atual.
+      x-confianca: "🟢"
+      parameters:
+        - name: profissionalId
+          in: query
+          required: true
+          description: Aqui o ID não é validado como inteiro antes da consulta ao banco
+          schema: { type: integer }
+        - name: inicio
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: fim
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: duracaoMin
+          in: query
+          required: false
+          schema: { type: integer, default: 40 }
+      responses:
+        "200":
+          description: Dias com vaga
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  disponiveis:
+                    type: array
+                    items: { type: string, format: date }
+        "400":
+          description: Parâmetro ausente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "404":
+          description: Profissional não encontrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "500":
+          description: Falha ao consultar a disponibilidade
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /agendamento:
+    post:
+      tags: [Agendamento]
+      summary: Cria um agendamento
+      description: |
+        Sem conta e sem aprovação. Valida, nesta ordem: campos obrigatórios, nome com sobrenome,
+        telefone, janela, antecedência, profissional e agenda livre. Cria o evento no Google
+        (e a cópia na agenda central, se houver), grava no banco como `confirmado`, e dispara
+        sem esperar a confirmação por WhatsApp e o aviso à gestão.
+
+        Limite de 5 tentativas por IP a cada 15 minutos. Corpo de até 10 KB.
+        Não há chave de idempotência.
+      x-confianca: "🟢"
+      x-falhas:
+        - "MA-02 (Alta): o servidor não confere serviço, preço, fim, expediente, folga, dia atual nem grade"
+        - "MA-03: duas marcações simultâneas podem ocupar o mesmo horário"
+        - "MA-08: se o evento é criado e o banco falha, o evento fica órfão"
+        - "NO-02 (Alta): texto de terceiros é enviado pelo número do SlotMe"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PedidoAgendamento" }
+      responses:
+        "201":
+          description: Agendamento criado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  eventId: { type: string, description: ID do evento na agenda do profissional }
+        "400":
+          description: |
+            `Campos obrigatórios ausentes` · `Informe nome e ao menos um sobrenome` · `Telefone inválido` ·
+            `Data fora do período disponível.` · `Esse horário não respeita a antecedência mínima. Escolha outro.`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "404":
+          description: Profissional não encontrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "409":
+          description: Esse horário acabou de ser ocupado. Escolha outro.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "413":
+          description: Corpo acima de 10 KB
+        "429":
+          description: Muitas tentativas. Aguarde alguns minutos e tente novamente.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "500":
+          description: Falha ao criar agendamento
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /evento:
+    post:
+      tags: [Agendamento]
+      summary: Registra um evento do funil da página
+      description: |
+        Responde 200 mesmo se a gravação falhar. Limite de 60 por minuto por IP.
+        O tipo `agendamento_criado` também é aceito do navegador, embora o servidor o grave ao criar (MA-11).
+      x-confianca: "🟢"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sessaoId, tipo]
+              properties:
+                sessaoId: { type: string }
+                tipo:
+                  type: string
+                  enum: [pagina_vista, profissional_selecionado, servico_selecionado, horario_selecionado, dados_preenchidos, agendamento_criado]
+      responses:
+        "200":
+          description: Aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        "400":
+          description: payload inválido
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+
+  /assinar/{token}:
+    get:
+      tags: [Agenda por assinatura]
+      summary: Página de assinatura da agenda
+      description: |
+        Botões do Calendário do iPhone (`webcal://`) e do Google Agenda. Em iPhone, iPad e Mac tenta abrir
+        o `webcal` sozinha, uma vez por sessão. `Cache-Control: no-store` e `X-Robots-Tag: noindex`.
+        Função desligada (sem `AGENDA_ICS_SEGREDO`) ou token inválido: 404 texto `não encontrado`.
+        Limite de 30 por minuto por IP.
+      x-confianca: "🟢"
+      parameters:
+        - $ref: "#/components/parameters/TokenAgenda"
+      responses:
+        "200":
+          description: HTML
+          content:
+            text/html:
+              schema: { type: string }
+        "404":
+          description: não encontrado
+          content:
+            text/plain:
+              schema: { type: string, example: não encontrado }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+
+  /agenda/{token}:
+    get:
+      tags: [Agenda por assinatura]
+      summary: Calendário `.ics` (aceita também o sufixo `.ics` no token)
+      description: |
+        Lê o Google Agenda (`events.list`, com cache de 5 minutos por agenda) de 30 dias atrás até
+        o maior valor entre `JANELA_DIAS` e 90 dias à frente. O link do dono traz todas as profissionais,
+        com `[Nome]` no título; o de uma profissional, só a própria agenda.
+        A descrição dos eventos criados pelo sistema contém **nome, telefone, serviço e valor** do cliente final.
+        Quem tem o link vê a agenda; não há login nem validade.
+      x-confianca: "🟢"
+      x-falhas:
+        - "AG-01 (Alta): IDs renumerados pelo painel podem fazer o link de uma profissional mostrar a agenda de outra"
+        - "AG-02, AG-03: o protocolo do cadastro dá acesso ao link do dono; sem revogação individual"
+        - "AG-05: uma agenda com problema derruba o calendário inteiro (503)"
+      parameters:
+        - $ref: "#/components/parameters/TokenAgenda"
+      responses:
+        "200":
+          description: "Calendário iCalendar, com `Cache-Control: private, max-age=300`"
+          content:
+            text/calendar:
+              schema: { type: string }
+        "404":
+          description: não encontrado
+          content:
+            text/plain:
+              schema: { type: string }
+        "429": { $ref: "#/components/responses/LimiteExcedido" }
+        "503":
+          description: agenda indisponível no momento
+          content:
+            text/plain:
+              schema: { type: string }
+
+  /webhook-whatsapp:
+    post:
+      tags: [Webhook]
+      summary: Recebe uma mensagem do WhatsApp (repassada pelo distribuidor)
+      description: |
+        Responde 200 **antes** de processar. Só `event = message` e mensagem não própria são tratadas.
+        Mensagem do dono (protocolo do cadastro, ou número do salão com "ativar" ou "agenda") recebe as boas-vindas.
+        Texto exato `1`, `2` ou `3`: age sobre o agendamento **pendente** mais próximo.
+        Com mais de um pendente, `2` e `3` não cancelam e o cliente recebe a lista.
+        Sem `WEBHOOK_TOKEN` configurado, ou com senha errada: 403.
+      x-confianca: "🟢"
+      x-falhas:
+        - "WA-01 (Alta): o telefone é comparado exatamente; o nono dígito pode fazer a resposta ser ignorada"
+        - "WA-03: cada salão registra telefone e texto de toda mensagem"
+        - "WA-09: a resposta 1 não muda dado nem avisa o salão"
+      security:
+        - senhaWebhookCabecalho: []
+        - senhaWebhookQuery: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventoWaha" }
+      responses:
+        "200":
+          description: Aceito (o processamento segue depois)
+        "403":
+          description: Senha ausente ou errada
+        "413":
+          description: Corpo acima de 10 KB
+
+  /webhook-whatsapp/pendentes:
+    post:
+      tags: [Webhook]
+      summary: Horários pendentes de um remetente (usada pelo distribuidor)
+      x-confianca: "🟢"
+      security:
+        - senhaWebhookCabecalho: []
+        - senhaWebhookQuery: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from]
+              properties:
+                from: { type: string, example: "5521999990000@c.us" }
+      responses:
+        "200":
+          description: Pendentes do remetente neste salão, do mais próximo ao mais distante
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  salao: { type: string }
+                  contato: { type: string, description: "`https://wa.me/<número>` ou vazio" }
+                  horarios:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        inicio: { type: string, format: date-time }
+                        servico: { type: string }
+        "403": { description: Senha ausente ou errada }
+        "500":
+          description: falha ao consultar
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "502":
+          description: Remetente não identificado. **Não** é lista vazia
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /webhook-whatsapp/ambiguo:
+    post:
+      tags: [Webhook]
+      summary: Envia ao cliente a lista de horários, sem cancelar nada (usada pelo distribuidor)
+      description: |
+        Espera o envio terminar (a fila "humana" leva segundos). O texto é montado a partir de `itens`,
+        **sem conferir com o banco** (quem tem a senha do salão decide o conteúdo).
+        Enviado sem prefixo de salão.
+      x-confianca: "🟢"
+      security:
+        - senhaWebhookCabecalho: []
+        - senhaWebhookQuery: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, itens]
+              properties:
+                from: { type: string }
+                itens:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      salao: { type: string }
+                      contato: { type: string }
+                      inicio: { type: string, format: date-time }
+                      servico: { type: string }
+      responses:
+        "200":
+          description: Mensagem enviada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        "400":
+          description: itens ausentes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "403": { description: Senha ausente ou errada }
+        "500":
+          description: falha ao avisar
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "502":
+          description: Remetente não identificado, ou `a lista não foi enviada`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+components:
+  securitySchemes:
+    senhaWebhookCabecalho:
+      type: apiKey
+      in: header
+      name: X-Webhook-Token
+      description: Senha do salão (`WEBHOOK_TOKEN`). Comparada em tempo constante.
+    senhaWebhookQuery:
+      type: apiKey
+      in: query
+      name: token
+      description: Alternativa à senha no cabeçalho, para o modo com número próprio.
+
+  parameters:
+    TokenAgenda:
+      name: token
+      in: path
+      required: true
+      description: "HMAC-SHA256(AGENDA_ICS_SEGREDO, alvo), 32 caracteres hexadecimais em minúsculas. `alvo` = `todos` ou `prof:<id>`."
+      schema:
+        type: string
+        pattern: "^[0-9a-f]{32}$"
+
+  responses:
+    LimiteExcedido:
+      description: Limite de requisições por IP excedido (limite geral de 100 por minuto)
+
+  schemas:
+    Erro:
+      type: object
+      properties:
+        erro: { type: string }
+
+    Profissional:
+      type: object
+      properties:
+        id: { type: integer }
+        nome: { type: string }
+        foto_url: { type: string, nullable: true }
+
+    Servico:
+      type: object
+      properties:
+        id: { type: integer, description: Muda a cada carga da ficha }
+        nome: { type: string }
+        duracao_min: { type: integer }
+        valor: { type: number }
+
+    Horario:
+      type: object
+      properties:
+        inicio: { type: string, format: date-time, description: ISO 8601 em UTC }
+        fim: { type: string, format: date-time }
+        label: { type: string, example: "09:00", description: Hora no fuso do salão }
+
+    HorariosDoDia:
+      type: object
+      properties:
+        data: { type: string, format: date }
+        horarios:
+          type: array
+          items: { $ref: "#/components/schemas/Horario" }
+        motivo:
+          type: string
+          description: |
+            Presente quando a lista é vazia por regra: `Data fora do período disponível.`,
+            `Sem atendimento neste dia.` ou `Agendamentos no dia não são permitidos.`
+
+    PedidoAgendamento:
+      type: object
+      required: [profissionalId, clienteNome, clienteTelefone, inicio, fim]
+      properties:
+        profissionalId: { type: integer }
+        servicoNome:
+          type: string
+          description: Não validado (MA-02). Com dois serviços, a página envia os nomes unidos por " + ".
+        valor:
+          type: number
+          description: Não validado (MA-02). Com dois serviços, a página envia a soma.
+        clienteNome:
+          type: string
+          description: Duas palavras ou mais
+        clienteTelefone:
+          type: string
+          pattern: "^55\\d{10,11}$"
+        inicio: { type: string, format: date-time }
+        fim:
+          type: string
+          format: date-time
+          description: Só presença é conferida; participa da consulta de disponibilidade
+        sessaoId:
+          type: string
+          description: Opcional. Sem validação própria.
+
+    EventoWaha:
+      type: object
+      description: Só os campos lidos pelo motor. O formato real depende da versão do WAHA (🔴).
+      properties:
+        event: { type: string, example: message }
+        payload:
+          type: object
+          properties:
+            from: { type: string, description: "`…@c.us`, `…@lid` ou outro (ignorado)" }
+            body: { type: string }
+            fromMe: { type: boolean }

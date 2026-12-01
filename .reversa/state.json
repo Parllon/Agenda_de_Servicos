@@ -8,16 +8,142 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": null,
-  "completed": [],
-  "pending": [
+  "phase": "revisao",
+  "completed": [
     "reconhecimento",
     "escavacao",
     "interpretacao",
-    "geracao",
+    "geracao"
+  ],
+  "pending": [
     "revisao"
   ],
-  "checkpoints": {},
+  "checkpoints": {
+    "scout": {
+      "completed_at": "2026-11-27T00:00:00Z",
+      "files": [
+        "_reversa_sdd/inventory.md",
+        "_reversa_sdd/dependencies.md",
+        ".reversa/context/surface.json"
+      ]
+    },
+    "archaeologist": {
+      "modules_analyzed": [
+        "motor-agendamento",
+        "motor-whatsapp",
+        "motor-notificacoes",
+        "motor-agenda-ics",
+        "motor-interface",
+        "painel-clientes",
+        "painel-cadastro-automatico",
+        "painel-metricas",
+        "infra-deploy"
+      ],
+      "modules_pending": [],
+      "completed_at": "2026-11-29T23:40:00Z",
+      "files": [
+        "_reversa_sdd/code-analysis.md",
+        "_reversa_sdd/data-dictionary.md",
+        "_reversa_sdd/flowcharts/",
+        ".reversa/context/modules.json"
+      ]
+    },
+    "detective": {
+      "completed_at": "2026-11-30T01:05:36Z",
+      "files": [
+        "_reversa_sdd/domain.md",
+        "_reversa_sdd/state-machines.md",
+        "_reversa_sdd/permissions.md",
+        "_reversa_sdd/adrs/",
+        "_reversa_sdd/questions.md"
+      ]
+    },
+    "writer": {
+      "completed_at": "2026-12-01T20:04:46Z",
+      "units": 10,
+      "files_total": 42,
+      "files": [
+        "_reversa_sdd/<10 funcionalidades>/",
+        "_reversa_sdd/openapi/",
+        "_reversa_sdd/user-stories/",
+        "_reversa_sdd/traceability/code-spec-matrix.md"
+      ]
+    },
+    "architect": {
+      "completed_at": "2026-11-30T01:22:03Z",
+      "files": [
+        "_reversa_sdd/architecture.md",
+        "_reversa_sdd/c4-context.md",
+        "_reversa_sdd/c4-containers.md",
+        "_reversa_sdd/c4-components.md",
+        "_reversa_sdd/erd-complete.md",
+        "_reversa_sdd/traceability/spec-impact-matrix.md"
+      ]
+    }
+  },
+  "redator_progress": {
+    "mode": "uma_unit_por_vez",
+    "source_ref": "origin/main 9bff85b",
+    "conventions": "Specs descrevem o sistema atual; falhas conhecidas citadas por código (MA-02 etc.); desejos D-01 a D-06 em seção separada como não implementados; lacunas dentro de cada spec; perguntas só no questions.md geral",
+    "total_files": 42,
+    "units": [
+      { "unit": "agendamento-online", "contracts": true, "status": "concluida" },
+      { "unit": "lembretes-e-respostas-whatsapp", "contracts": true, "status": "concluida" },
+      { "unit": "avisos-a-gestao", "contracts": false, "status": "concluida" },
+      { "unit": "agenda-por-assinatura", "contracts": true, "status": "concluida" },
+      { "unit": "personalizacao-por-cliente", "contracts": false, "status": "concluida" },
+      { "unit": "cadastro-automatico", "contracts": true, "status": "concluida" },
+      { "unit": "painel-de-clientes", "contracts": true, "status": "concluida" },
+      { "unit": "almoco-por-profissional", "contracts": false, "status": "concluida" },
+      { "unit": "metricas-de-funil", "contracts": true, "status": "concluida" },
+      { "unit": "provisionamento-e-deploy", "contracts": false, "status": "concluida" }
+    ],
+    "globals_pending": [],
+    "completed_files": [
+      "_reversa_sdd/agendamento-online/requirements.md",
+      "_reversa_sdd/agendamento-online/design.md",
+      "_reversa_sdd/agendamento-online/contracts.md",
+      "_reversa_sdd/agendamento-online/tasks.md",
+      "_reversa_sdd/lembretes-e-respostas-whatsapp/requirements.md",
+      "_reversa_sdd/lembretes-e-respostas-whatsapp/design.md",
+      "_reversa_sdd/lembretes-e-respostas-whatsapp/contracts.md",
+      "_reversa_sdd/lembretes-e-respostas-whatsapp/tasks.md",
+      "_reversa_sdd/avisos-a-gestao/requirements.md",
+      "_reversa_sdd/avisos-a-gestao/design.md",
+      "_reversa_sdd/avisos-a-gestao/tasks.md",
+      "_reversa_sdd/agenda-por-assinatura/requirements.md",
+      "_reversa_sdd/agenda-por-assinatura/design.md",
+      "_reversa_sdd/agenda-por-assinatura/contracts.md",
+      "_reversa_sdd/agenda-por-assinatura/tasks.md",
+      "_reversa_sdd/personalizacao-por-cliente/requirements.md",
+      "_reversa_sdd/personalizacao-por-cliente/design.md",
+      "_reversa_sdd/personalizacao-por-cliente/tasks.md",
+      "_reversa_sdd/cadastro-automatico/requirements.md",
+      "_reversa_sdd/cadastro-automatico/design.md",
+      "_reversa_sdd/cadastro-automatico/contracts.md",
+      "_reversa_sdd/cadastro-automatico/tasks.md",
+      "_reversa_sdd/painel-de-clientes/requirements.md",
+      "_reversa_sdd/painel-de-clientes/design.md",
+      "_reversa_sdd/painel-de-clientes/contracts.md",
+      "_reversa_sdd/painel-de-clientes/tasks.md",
+      "_reversa_sdd/almoco-por-profissional/requirements.md",
+      "_reversa_sdd/almoco-por-profissional/design.md",
+      "_reversa_sdd/almoco-por-profissional/tasks.md",
+      "_reversa_sdd/metricas-de-funil/requirements.md",
+      "_reversa_sdd/metricas-de-funil/design.md",
+      "_reversa_sdd/metricas-de-funil/contracts.md",
+      "_reversa_sdd/metricas-de-funil/tasks.md",
+      "_reversa_sdd/provisionamento-e-deploy/requirements.md",
+      "_reversa_sdd/provisionamento-e-deploy/design.md",
+      "_reversa_sdd/provisionamento-e-deploy/tasks.md",
+      "_reversa_sdd/openapi/motor.yaml",
+      "_reversa_sdd/openapi/painel.yaml",
+      "_reversa_sdd/user-stories/cliente-final.md",
+      "_reversa_sdd/user-stories/dono-do-salao.md",
+      "_reversa_sdd/user-stories/administracao.md",
+      "_reversa_sdd/traceability/code-spec-matrix.md"
+    ]
+  },
   "engines": [
     "claude-code"
   ],
