@@ -1,7 +1,7 @@
 # Arquitetura — SlotMe
 
 > Gerado pelo Reversa Arquiteto. Escala: 🟢 CONFIRMADO · 🟡 INFERIDO · 🔴 LACUNA.
-> Reflete a `origin/main` (`9bff85b`). Em código de produto, a branch `instala-reversa` difere dela só pelas correções CA-01 e CA-05.
+> Reflete a `origin/main` (`9bff85b`), que **já tem** as correções CA-01 e CA-05 (PRs #3 e #4). A branch `instala-reversa` **ainda não as tem**: em código de produto, é a única diferença entre as duas.
 > Análise estática: nada foi executado e o servidor não foi acessado.
 
 | Detalhe | Documento |

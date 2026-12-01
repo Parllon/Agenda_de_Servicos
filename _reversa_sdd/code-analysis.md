@@ -908,7 +908,7 @@ Recebe o cadastro do site e cria o salão sem intervenção. Também há o assis
 - 🟢 Exige `email_dono`. Só cria o que está sem `calendar_id` e para no primeiro erro. Até 3 tentativas em 403 e 429.
 - 🟢 Dono e profissional recebem acesso de edição; `AGENDAS_ADMIN_EMAIL` também. Nunca de proprietário.
 - 🟢 `compartilhar-admin.js` pula agendas principais e as que têm outro dono. Aceita `--simular`.
-- 🟢 Almoço: evento semanal nos dias abertos, ocupado, sem lembrete. A sincronização apaga o que saiu da ficha, altera só o que mudou, recria se a série foi apagada e move quando a agenda troca. Falhas viram avisos.
+- 🟢 Almoço: evento semanal nos dias abertos, ocupado, sem lembrete. A sincronização apaga o que saiu da ficha, altera só o que mudou, recria se a série foi apagada **e** o horário ou as folgas mudaram (salvar sem mudar nada não percebe a falta; ver `almoco-por-profissional`) e move quando a agenda troca. Falhas viram avisos.
 
 ### 7.7 Assistente de cadastro (`cadastro.js`)
 
@@ -922,15 +922,17 @@ Ver `data-dictionary.md`. 🟢 Guarda contato, consentimentos, o pedido sem foto
 
 ### 7.9 Pontos de atenção
 
+> **Atualização de 2026-12-01:** CA-01 e CA-05 foram **corrigidas** na `origin/main` (PRs #3 e #4, publicadas em 2026-11-29). As linhas e os arquivos citados abaixo descrevem o código **antes** das correções (`pedido.js`, `aplicar.js`, `env.js`, `server.js` e `app/public/app.js` mudaram). O texto original fica como histórico. A branch `instala-reversa` ainda não tem as correções.
+
 CA-01 teve o mecanismo reproduzido localmente. Os demais foram encontrados por leitura.
 
 | # | Gravidade | Conf. | Observação |
 |---|---|---|---|
-| CA-01 | **Crítica** | 🟢 mecanismo reproduzido / 🔴 no servidor | **O cadastro público pode expor segredos do painel.** O nome do negócio vai para `WHATSAPP_PREFIXO_LABEL` e o filtro não remove `$` (`pedido.js:279-280`). O painel roda o `docker compose` repassando todo o próprio ambiente (`aplicar.js:17-20`), que vem do `.env` do painel. O Compose expande referências a variáveis dentro de valores do `env_file`: confirmado nesta máquina, com Compose v5.1.4, arquivo e valor fictícios. Assim, um nome montado de propósito faria um segredo do painel virar o prefixo das mensagens daquele salão, enviadas a quem o próprio autor do cadastro informar ao agendar. Os 25 caracteres do corte comportam referências aos nomes das variáveis sensíveis. Não exige login e, dentro do teto diário, é automático. Um segundo teste fictício mostrou que o **próprio `.env` do cliente também serve de fonte**, mesmo quando a referência vem antes da variável, e esse arquivo guarda a chave do WAHA, usada por todos os salões. **Direção do conserto:** recusar `$` na entrada e neutralizá-lo em `updateEnv` (no teste, `$$` não foi expandido). Reduzir o ambiente repassado ao `docker compose` ajuda, mas **sozinho não resolve**. 🔴 Versão do Compose no Zima e se já houve uso. |
+| CA-01 | ✅ **Corrigida** (era Crítica; PR #3, `486b402`, em 2026-11-29) | 🟢 mecanismo reproduzido / 🔴 no servidor | **O cadastro público pode expor segredos do painel.** O nome do negócio vai para `WHATSAPP_PREFIXO_LABEL` e o filtro não remove `$` (`pedido.js:279-280`). O painel roda o `docker compose` repassando todo o próprio ambiente (`aplicar.js:17-20`), que vem do `.env` do painel. O Compose expande referências a variáveis dentro de valores do `env_file`: confirmado nesta máquina, com Compose v5.1.4, arquivo e valor fictícios. Assim, um nome montado de propósito faria um segredo do painel virar o prefixo das mensagens daquele salão, enviadas a quem o próprio autor do cadastro informar ao agendar. Os 25 caracteres do corte comportam referências aos nomes das variáveis sensíveis. Não exige login e, dentro do teto diário, é automático. Um segundo teste fictício mostrou que o **próprio `.env` do cliente também serve de fonte**, mesmo quando a referência vem antes da variável, e esse arquivo guarda a chave do WAHA, usada por todos os salões. **Direção do conserto:** recusar `$` na entrada e neutralizá-lo em `updateEnv` (no teste, `$$` não foi expandido). Reduzir o ambiente repassado ao `docker compose` ajuda, mas **sozinho não resolve**. 🔴 Versão do Compose no Zima e se já houve uso. |
 | CA-02 | **Alta** | 🟢 código e configuração do repositório / 🔴 servidor | **Um cadastro novo pode receber o endereço de um salão que já existe.** O slug só é comparado com pastas e com a lista de reservados, mas há endereços no túnel diferentes do nome da pasta, como `studiobeleza`, `studiobeauty` e `navalha`. Um negócio chamado "Studio Beleza" recebe `studiobeleza`. O erro de CNAME repetido é tratado como sucesso, e a rota não é atualizada porque o nome já está no arquivo (`provisionar.js:136-145`). O pedido consta como `pronto`, mas o endereço abre o **outro salão**, e os clientes do novo marcariam nele. Vale também para slug de cliente excluído (PC-03). |
 | CA-03 | **Alta** | 🟢 | **Falha de agenda, almoço ou foto não pode ser reprocessada.** Como essas fases não são críticas, o pedido termina como `pronto`, e a rota de reprocessar recusa pedidos `pronto` (`server.js:334`). Isso contradiz os comentários de `provisionar.js:104-106` e `:172-176`. Sem as agendas, o salão consta como pronto, mas não consegue mostrar horários. |
 | CA-04 | **Alta** | 🟢 | **Horários diferentes por dia abrem o salão quando ele está fechado.** Se sábado é das 9h às 13h e os outros dias até as 19h, o sábado fica aberto até as 19h. Meia hora é arredondada para fora: abrir 9h30 oferece 9h. O "horário diferente" de um profissional é ignorado. Fica só um aviso no registro do pedido. |
-| CA-05 | **Alta** | 🟢 código / 🟡 abuso | **Texto do cadastro público entra na página sem escape.** A validação só recusa caracteres de controle, e o motor insere nome, subtítulo e cidade no HTML (MA-12) e os serviços por `innerHTML` (IN-08). Qualquer pessoa pode se cadastrar e publicar, num subdomínio de `agendamentos.app.br`, conteúdo e código escolhidos por ela. Responde às duas questões abertas. |
+| CA-05 | ✅ **Corrigida** (era Alta; PR #4, `9bff85b`, em 2026-11-29) | 🟢 código / 🟡 abuso | **Texto do cadastro público entra na página sem escape.** A validação só recusa caracteres de controle, e o motor insere nome, subtítulo e cidade no HTML (MA-12) e os serviços por `innerHTML` (IN-08). Qualquer pessoa pode se cadastrar e publicar, num subdomínio de `agendamentos.app.br`, conteúdo e código escolhidos por ela. Responde às duas questões abertas. |
 | CA-06 | Média | 🟢 | **A chave que protege o link da agenda é entregue a quem repetir o protocolo.** O comentário diz que só o navegador que cadastrou a recebe, mas um novo envio válido com o mesmo protocolo a devolve (`server.js:96-103`), sem conferir os demais dados. Quem conhece o protocolo chega à agenda do dono, como no AG-02. O protocolo vai na mensagem de WhatsApp e nos logs de todos os salões (WA-03). |
 | CA-07 | Média | 🟢 | **Não se confirma a posse do e-mail nem do WhatsApp.** Dá para cadastrar dados de outra pessoa: o Google envia convite ao e-mail informado, o número vira o contato do salão e o número de avisos, que pode ser qualquer um, recebe cada agendamento (agrava o NO-02). |
 | CA-08 | Média | 🟢 | **O assistente mostra sucesso sem saber.** `/aplicar` responde antes de terminar, e a rota do Cloudflare devolve `reload: true` fixo. Os selos "Docker" e "CF Reload" saem sempre verdes. A espera final é de 15 segundos fixos. |
@@ -1150,8 +1152,6 @@ Encontrados por leitura. Nenhum foi reproduzido em execução.
 
 | Prioridade | Item | Resumo |
 |---|---|---|
-| Crítica | CA-01 | o cadastro público pode expor segredos |
-| Alta, exposta na internet | CA-05 | conteúdo do cadastro sem escape na página do salão |
 | Alta, exposta na internet | MA-02 | `POST /agendamento` confia no navegador |
 | Alta, exposta na internet | NO-02 | texto de terceiros enviado pelo número do SlotMe |
 | Alta, salão errado | CA-02 | cadastro novo pode receber o endereço de outro salão |
@@ -1168,7 +1168,9 @@ Encontrados por leitura. Nenhum foi reproduzido em execução.
 
 ### Resolvida desde a primeira análise
 
-MA-01 (resposta do WhatsApp no agendamento errado): corrigida pelos PRs #1 e #2.
+- MA-01 (resposta do WhatsApp no agendamento errado): corrigida pelos PRs #1 e #2.
+- CA-01 (cadastro público podia expor segredos pelo `$` no nome do negócio): corrigida pelo PR #3 (`486b402`).
+- CA-05 (texto do cadastro público entrava na página sem escape): corrigida pelo PR #4 (`9bff85b`).
 
 ### Questões entre módulos que foram respondidas
 

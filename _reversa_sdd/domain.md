@@ -9,7 +9,7 @@
 
 - O código lido é o da branch `instala-reversa`.
 - 🟢 A `main` no GitHub (`9bff85b`) está à frente dela, com os PRs #3 (CA-01, `$` no `.env`) e #4 (CA-05, texto sem escape na página). Os PRs #1 a #4 constam como mesclados.
-- 🟢 O `code-analysis.md` ainda lista CA-01 e CA-05 como abertas. Aqui as duas são tratadas como **corrigidas na `main`**.
+- 🟢 O `code-analysis.md` foi atualizado em 2026-12-01 e marca CA-01 e CA-05 como corrigidas. Aqui as duas são tratadas como **corrigidas na `main`**; a branch `instala-reversa` ainda não as tem.
 - 🟡 Segundo o registro da sessão de publicação, as duas correções foram publicadas em 2026-11-29. Isso não foi conferido no servidor.
 
 ## 1. O negócio em uma frase
