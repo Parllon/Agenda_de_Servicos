@@ -77,7 +77,7 @@ Você quer um limite? Por exemplo: "cancelar pelo WhatsApp só até 2 horas ante
 
 O WhatsApp pode barrar uma mensagem que o número do SlotMe envia a quem **nunca mandou mensagem para ele**. É o "erro 463". Se isso acontecer, um cliente novo marca um horário e não recebe a confirmação nem os lembretes.
 
-Teste: no `navalha_de_ouro`, marque um horário com o telefone de uma pessoa que concorde em ajudar e que **nunca** conversou com o 5521994985733. A confirmação chegou? O seu próprio número não serve se você já conversou com o número central.
+Teste: no `navalha_de_ouro`, marque um horário com o telefone de uma pessoa que concorde em ajudar e que **nunca** conversou com o número central do WhatsApp. A confirmação chegou? O seu próprio número não serve se você já conversou com o número central.
 
 **Resposta: o numero já é quente e funciona, quanto isso eu já tenho outros numeros de backup**
 
