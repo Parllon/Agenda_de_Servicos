@@ -1,0 +1,762 @@
+{
+  "generated_at": "2026-11-29T23:15:35Z",
+  "modules": [
+    {
+      "name": "motor-agendamento",
+      "path": "app",
+      "purpose": "Calcula horários livres, cria o agendamento no Google Calendar e no SQLite e carrega a ficha do cliente",
+      "primary_files": [
+        "app/server.js",
+        "app/utils.js",
+        "app/google.js",
+        "app/db.js",
+        "app/seed.js"
+      ],
+      "functions": [
+        {
+          "name": "gerarSlotsDoDia",
+          "file": "app/utils.js",
+          "params": [
+            "dataISO",
+            "duracao",
+            "ocupados",
+            "agora",
+            "cfg"
+          ],
+          "returns": "Array<{inicio, fim, label}>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "getCalendarClient",
+          "file": "app/google.js",
+          "params": [
+            "subject = null"
+          ],
+          "returns": "cliente Google Calendar",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "inicioHojeSP",
+          "file": "app/server.js",
+          "params": [],
+          "returns": "Date",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "paginaInicial",
+          "file": "app/server.js",
+          "params": [],
+          "returns": "string (HTML)",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "avisarGestao",
+          "file": "app/server.js",
+          "params": [
+            "chatProfissional",
+            "chatSalao",
+            "tipo",
+            "dados"
+          ],
+          "returns": "void",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [
+        {
+          "name": "profissionais",
+          "confidence": "confirmed",
+          "fields": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "nome",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "calendar_id",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "subject_email",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "foto_url",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "telegram_chat_id",
+              "type": "text",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "servicos",
+          "confidence": "confirmed",
+          "fields": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "nome",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "duracao_min",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "valor",
+              "type": "real",
+              "required": true
+            },
+            {
+              "name": "profissional_id",
+              "type": "integer",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "agendamentos",
+          "confidence": "confirmed",
+          "fields": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "google_event_id",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "google_event_id_central",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "profissional_id",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "servico_nome",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "cliente_nome",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "cliente_telefone",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "inicio",
+              "type": "text (ISO 8601)",
+              "required": true
+            },
+            {
+              "name": "fim",
+              "type": "text (ISO 8601)",
+              "required": true
+            },
+            {
+              "name": "status",
+              "type": "text: confirmado | cancelado",
+              "required": false
+            },
+            {
+              "name": "lembrete_enviado",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "lembrete_vespera_enviado",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "criado_em",
+              "type": "text (UTC)",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "eventos",
+          "confidence": "confirmed",
+          "fields": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "sessao_id",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "tipo",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "criado_em",
+              "type": "text (UTC)",
+              "required": false
+            }
+          ]
+        }
+      ],
+      "business_rules": [
+        {
+          "description": "Disponibilidade vem do freebusy da agenda do profissional escolhido",
+          "location": "app/server.js:335-343",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Horário precisa caber no expediente, não colidir e respeitar a antecedência mínima",
+          "location": "app/utils.js:33-51",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Nome do cliente exige duas palavras",
+          "location": "app/server.js:429",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Telefone no formato 55 mais 10 ou 11 dígitos",
+          "location": "app/server.js:432",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Janela de hoje até hoje mais JANELA_DIAS",
+          "location": "app/server.js:435-440",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Intervalo é conferido de novo no Google antes de gravar",
+          "location": "app/server.js:453-458",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Falha na agenda central não derruba o agendamento",
+          "location": "app/server.js:481-492",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Até 5 pedidos de agendamento por IP a cada 15 minutos",
+          "location": "app/server.js:204-211",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [
+        "motor-whatsapp",
+        "motor-notificacoes",
+        "motor-agenda-ics",
+        "motor-interface"
+      ],
+      "algorithms": [
+        {
+          "name": "grade de horários com detecção de sobreposição",
+          "location": "app/utils.js:21-55",
+          "confidence": "confirmed"
+        }
+      ],
+      "complexity": "medium"
+    },
+    {
+      "name": "motor-whatsapp",
+      "path": "app",
+      "purpose": "Envia mensagens de WhatsApp, recebe as respostas 1/2/3 e distribui o número central entre os salões",
+      "primary_files": [
+        "app/whatsapp.js",
+        "app/webhook-dispatcher.js",
+        "app/pendentes.js",
+        "app/server.js"
+      ],
+      "functions": [
+        {
+          "name": "enviarWhatsapp",
+          "file": "app/whatsapp.js",
+          "params": [
+            "telefone",
+            "mensagem",
+            "opts"
+          ],
+          "returns": "Promise<{ok}>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "enviarWhatsappLote",
+          "file": "app/whatsapp.js",
+          "params": [
+            "itens",
+            "opts"
+          ],
+          "returns": "Promise<Array>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "listarPendentes",
+          "file": "app/pendentes.js",
+          "params": [
+            "db",
+            "telefone"
+          ],
+          "returns": "Array<agendamentos>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "montarAvisoAmbiguo",
+          "file": "app/pendentes.js",
+          "params": [
+            "itens",
+            "tz"
+          ],
+          "returns": "string",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "exigirTokenWebhook",
+          "file": "app/server.js",
+          "params": [
+            "req",
+            "res",
+            "next"
+          ],
+          "returns": "void | 403",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "resolverTelefone",
+          "file": "app/server.js",
+          "params": [
+            "from"
+          ],
+          "returns": "Promise<string|null>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "ehMensagemDoDono",
+          "file": "app/server.js",
+          "params": [
+            "phone",
+            "texto"
+          ],
+          "returns": "boolean",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "alvosCentral",
+          "file": "app/webhook-dispatcher.js",
+          "params": [
+            "dir"
+          ],
+          "returns": "Array<{slug, host, porta, token}>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "tratarWebhook",
+          "file": "app/webhook-dispatcher.js",
+          "params": [
+            "corpo",
+            "alvos",
+            "enviar"
+          ],
+          "returns": "Promise<void>",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [],
+      "business_rules": [
+        {
+          "description": "Pendente é confirmado com fim no futuro",
+          "location": "app/pendentes.js:6-15",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Resposta 2 ou 3 com dois ou mais pendentes não cancela e envia a lista",
+          "location": "app/webhook-dispatcher.js:169-185; app/server.js:821-831",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Rotas do webhook exigem WEBHOOK_TOKEN; sem ele configurado, recusam",
+          "location": "app/server.js:687-699",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "No modo central, salão sem horário do telefone não responde a 1, 2 ou 3",
+          "location": "app/server.js:808-818",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Cancelamento só grava no banco após apagar no Google (404 e 410 contam como sucesso)",
+          "location": "app/server.js:844-888",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Salão que não responde à consulta fica fora da contagem",
+          "location": "app/webhook-dispatcher.js:133-148",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [
+        "motor-notificacoes",
+        "motor-agenda-ics",
+        "motor-agendamento"
+      ],
+      "algorithms": [
+        {
+          "name": "fila serial de envio com pausas aleatórias",
+          "location": "app/whatsapp.js:68-80,153-217",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "consulta aos salões antes de repassar 2/3",
+          "location": "app/webhook-dispatcher.js:118-185",
+          "confidence": "confirmed"
+        }
+      ],
+      "complexity": "high"
+    },
+    {
+      "name": "motor-notificacoes",
+      "path": "app",
+      "purpose": "Define os textos das mensagens, dispara os lembretes agendados e avisa a gestão por Telegram e WhatsApp",
+      "primary_files": [
+        "app/mensagens.js",
+        "app/cron-lembretes.js",
+        "app/telegram.js",
+        "app/testar-vespera.js",
+        "app/server.js"
+      ],
+      "functions": [
+        {
+          "name": "montarMensagem",
+          "file": "app/mensagens.js",
+          "params": [
+            "tipo",
+            "dados"
+          ],
+          "returns": "string",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "rodapeContato",
+          "file": "app/mensagens.js",
+          "params": [],
+          "returns": "string",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "processarLembretes",
+          "file": "app/cron-lembretes.js",
+          "params": [],
+          "returns": "Promise<void>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "processarVespera",
+          "file": "app/cron-lembretes.js",
+          "params": [],
+          "returns": "Promise<void>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "enviarTelegram",
+          "file": "app/telegram.js",
+          "params": [
+            "chatId",
+            "texto"
+          ],
+          "returns": "Promise<void>",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "notificar",
+          "file": "app/telegram.js",
+          "params": [
+            "chatProfissional",
+            "chatSalao",
+            "texto"
+          ],
+          "returns": "void",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "montarAviso",
+          "file": "app/telegram.js",
+          "params": [
+            "tipo",
+            "dados"
+          ],
+          "returns": "string (HTML)",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "htmlParaWhatsapp",
+          "file": "app/telegram.js",
+          "params": [
+            "html"
+          ],
+          "returns": "string",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [],
+      "business_rules": [
+        {
+          "description": "Só agendamento confirmado recebe lembrete",
+          "location": "app/cron-lembretes.js:28-36,71-79",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Lembrete próximo: janela de ANTECEDENCIA_MIN mais ou menos 15 minutos, a cada 30 minutos",
+          "location": "app/cron-lembretes.js:23-27,106",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Véspera: uma vez por dia, em LEMBRETE_VESPERA_HORA, para o dia seguinte",
+          "location": "app/cron-lembretes.js:64-79,109",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Marca de enviado só após o lote e somente nos envios com sucesso",
+          "location": "app/cron-lembretes.js:53-60,95-101",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Texto do salão substitui o padrão por tipo",
+          "location": "app/mensagens.js:186-192",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Rodapé só em confirmacao e vespera, no modo central e com contato",
+          "location": "app/mensagens.js:171-182",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Aviso à gestão em novo, remarcar e cancelado; falha não afeta o agendamento",
+          "location": "app/server.js:105-115",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [
+        "motor-whatsapp",
+        "motor-agendamento"
+      ],
+      "algorithms": [
+        {
+          "name": "sorteio de variação e substituição de marcadores",
+          "location": "app/mensagens.js:194-211",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "seleção de lembretes por janela de tempo",
+          "location": "app/cron-lembretes.js:23-102",
+          "confidence": "confirmed"
+        }
+      ],
+      "complexity": "medium"
+    },
+    {
+      "name": "motor-agenda-ics",
+      "path": "app",
+      "purpose": "Publica a agenda do salão como calendário por assinatura e entrega os links",
+      "primary_files": ["app/agenda-ics.js", "app/server.js", "painel/lib/agenda-links.js", "painel/gerar-segredos-agenda.js"],
+      "functions": [
+        { "name": "tokenDe", "file": "app/agenda-ics.js", "params": ["segredo", "alvo"], "returns": "string (32 hex)", "confidence": "confirmed" },
+        { "name": "resolverToken", "file": "app/agenda-ics.js", "params": ["segredo", "token", "idsProfissionais"], "returns": "{alvo, id?} | null", "confidence": "confirmed" },
+        { "name": "montarIcs", "file": "app/agenda-ics.js", "params": ["{nome, eventos, dominio}"], "returns": "string", "confidence": "confirmed" },
+        { "name": "eventosDaAgenda", "file": "app/agenda-ics.js", "params": ["calendar", "calendarId", "{desde, ate}"], "returns": "Promise<Array>", "confidence": "confirmed" },
+        { "name": "linksDoCliente", "file": "painel/lib/agenda-links.js", "params": ["slug"], "returns": "{ativo, dono, profissionais}", "confidence": "confirmed" }
+      ],
+      "entities": [],
+      "business_rules": [
+        { "description": "Link secreto derivado por HMAC; dono vê todas as agendas, profissional só a sua", "location": "app/agenda-ics.js:21-44", "confidence": "confirmed" },
+        { "description": "Sem AGENDA_ICS_SEGREDO a função responde 404", "location": "app/agenda-ics.js:38", "confidence": "confirmed" },
+        { "description": "Google é a fonte do calendário; período de 30 dias atrás a pelo menos 90 à frente", "location": "app/server.js:617-643", "confidence": "confirmed" }
+      ],
+      "dependencies": ["motor-whatsapp", "motor-notificacoes", "painel-clientes"],
+      "algorithms": [
+        { "name": "geração de iCalendar com dobra de linhas por bytes", "location": "app/agenda-ics.js:46-119", "confidence": "confirmed" }
+      ],
+      "complexity": "medium"
+    },
+    {
+      "name": "motor-interface",
+      "path": "app/public",
+      "purpose": "Página de agendamento em cinco passos e personalização visual por salão",
+      "primary_files": ["app/public/app.js", "app/public/index.html", "app/public/styles.css", "app/temas.js", "app/server.js"],
+      "functions": [
+        { "name": "servicoEfetivo", "file": "app/public/app.js", "params": [], "returns": "serviço | null", "confidence": "confirmed" },
+        { "name": "carregarDiasDisponiveis", "file": "app/public/app.js", "params": [], "returns": "Promise<void>", "confidence": "confirmed" },
+        { "name": "confirmar", "file": "app/public/app.js", "params": [], "returns": "Promise<void>", "confidence": "confirmed" },
+        { "name": "gerarTemaCustomizado", "file": "app/temas.js", "params": ["{cor_primaria, cor_destaque, modo}"], "returns": "tema", "confidence": "confirmed" },
+        { "name": "cssVars", "file": "app/temas.js", "params": ["tema"], "returns": "string", "confidence": "confirmed" }
+      ],
+      "entities": [],
+      "business_rules": [
+        { "description": "Até dois serviços quando o salão permite", "location": "app/public/app.js:60-68,260-270", "confidence": "confirmed" },
+        { "description": "Telefone: celular brasileiro com 11 dígitos e DDD válido", "location": "app/public/app.js:295-304", "confidence": "confirmed" },
+        { "description": "Calendário fixo de 30 dias", "location": "app/public/app.js:400", "confidence": "confirmed" },
+        { "description": "Perfil define os textos dos passos; o resumo usa o rótulo do tema", "location": "app/server.js:75,132", "confidence": "confirmed" }
+      ],
+      "dependencies": ["motor-agendamento"],
+      "algorithms": [
+        { "name": "paleta derivada em HSL a partir de uma cor", "location": "app/temas.js:290-371", "confidence": "confirmed" }
+      ],
+      "complexity": "medium"
+    },
+    {
+      "name": "painel-clientes",
+      "path": "painel",
+      "purpose": "Administração dos clientes pela rede local: ficha, ciclo de vida e subdomínio",
+      "primary_files": ["painel/server.js", "painel/lib/acesso.js", "painel/lib/clientes.js", "painel/lib/env.js", "painel/lib/criar.js", "painel/lib/aplicar.js", "painel/lib/pausar.js", "painel/lib/deletar.js", "painel/lib/cloudflare.js", "painel/lib/tokens-webhook.js", "painel/public/app.js"],
+      "functions": [
+        { "name": "restringirAcessoPublico", "file": "painel/lib/acesso.js", "params": ["{hostsAdmin}"], "returns": "middleware", "confidence": "confirmed" },
+        { "name": "gravar", "file": "painel/lib/clientes.js", "params": ["slug", "{dados, env}"], "returns": "void", "confidence": "confirmed" },
+        { "name": "validar", "file": "painel/lib/clientes.js", "params": ["{dados, env}", "slug"], "returns": "void", "confidence": "confirmed" },
+        { "name": "updateEnv", "file": "painel/lib/env.js", "params": ["texto", "updates"], "returns": "string", "confidence": "confirmed" },
+        { "name": "criar", "file": "painel/lib/criar.js", "params": ["{slug, porta, tema, perfil, dados}"], "returns": "{slug, porta, tema, perfil}", "confidence": "confirmed" },
+        { "name": "aplicar", "file": "painel/lib/aplicar.js", "params": ["slug"], "returns": "Promise<string>", "confidence": "confirmed" },
+        { "name": "deletar", "file": "painel/lib/deletar.js", "params": ["slug"], "returns": "Promise<void>", "confidence": "confirmed" },
+        { "name": "inserirIngress", "file": "painel/lib/cloudflare.js", "params": ["conteudo", "slug", "porta"], "returns": "string", "confidence": "confirmed" }
+      ],
+      "entities": [],
+      "business_rules": [
+        { "description": "Pela internet passam só três rotas", "location": "painel/lib/acesso.js:19-57", "confidence": "confirmed" },
+        { "description": "Porta única por cliente, fora das reservadas", "location": "painel/lib/clientes.js:124-130,169-190", "confidence": "confirmed" },
+        { "description": "ID do profissional é a posição na lista", "location": "painel/lib/clientes.js:135-137", "confidence": "confirmed" },
+        { "description": "Só chaves editáveis e não vazias vão para o .env", "location": "painel/lib/clientes.js:155-162", "confidence": "confirmed" }
+      ],
+      "dependencies": ["painel-cadastro-automatico", "motor-agenda-ics", "infra-deploy"],
+      "algorithms": [
+        { "name": "edição de .env preservando comentários", "location": "painel/lib/env.js:29-53", "confidence": "confirmed" }
+      ],
+      "complexity": "high"
+    },
+    {
+      "name": "painel-cadastro-automatico",
+      "path": "painel",
+      "purpose": "Recebe o cadastro do site e provisiona o salão; assistente de cadastro pela rede local",
+      "primary_files": ["painel/lib/pedido.js", "painel/lib/pedidos-store.js", "painel/lib/provisionar.js", "painel/lib/agendas.js", "painel/lib/pausas.js", "painel/compartilhar-admin.js", "painel/server.js", "painel/public/cadastro.js"],
+      "functions": [
+        { "name": "validarPedido", "file": "painel/lib/pedido.js", "params": ["pedido"], "returns": "true (lança ErroPedido)", "confidence": "confirmed" },
+        { "name": "escolherSlug", "file": "painel/lib/pedido.js", "params": ["pedido"], "returns": "string", "confidence": "confirmed" },
+        { "name": "paraConfig", "file": "painel/lib/pedido.js", "params": ["pedido", "{slug}"], "returns": "{slug, url, tema, perfil, dados, env, avisos}", "confidence": "confirmed" },
+        { "name": "enfileirar", "file": "painel/lib/provisionar.js", "params": ["protocolo"], "returns": "Promise<void>", "confidence": "confirmed" },
+        { "name": "criarAgendasDoCliente", "file": "painel/lib/agendas.js", "params": ["dados"], "returns": "Promise<{criadas, jaExistiam, naoTentadas, erros}>", "confidence": "confirmed" },
+        { "name": "sincronizarCliente", "file": "painel/lib/pausas.js", "params": ["dadosAntes", "dadosDepois", "folgas", "opts"], "returns": "Promise<{criados, alterados, removidos, avisos}>", "confidence": "confirmed" }
+      ],
+      "entities": [
+        {
+          "name": "pedido",
+          "confidence": "confirmed",
+          "fields": [
+            { "name": "protocolo", "type": "string", "required": true },
+            { "name": "status", "type": "recebido | aguardando | provisionando | pronto | erro", "required": true },
+            { "name": "slug", "type": "string", "required": true },
+            { "name": "url", "type": "string", "required": true },
+            { "name": "contato", "type": "object", "required": true },
+            { "name": "fases", "type": "object", "required": true },
+            { "name": "avisos", "type": "string[]", "required": true },
+            { "name": "chave_status", "type": "string", "required": false },
+            { "name": "trial_ate", "type": "string (ISO)", "required": true },
+            { "name": "pedido", "type": "object", "required": true }
+          ]
+        }
+      ],
+      "business_rules": [
+        { "description": "Até PEDIDOS_MAX_DIA criações automáticas em 24 horas; acima disso aguarda", "location": "painel/server.js:114-123", "confidence": "confirmed" },
+        { "description": "Um cadastro por e-mail ou WhatsApp, salvo se o anterior deu erro", "location": "painel/lib/pedidos-store.js:71-75", "confidence": "confirmed" },
+        { "description": "Só Gmail e iCloud", "location": "painel/lib/pedido.js:35-36,81-82", "confidence": "confirmed" },
+        { "description": "Expediente único, da menor abertura à maior saída", "location": "painel/lib/pedido.js:197-199,270-271", "confidence": "confirmed" },
+        { "description": "Falha em google, almoco ou fotos não impede o status pronto", "location": "painel/lib/provisionar.js:150-189", "confidence": "confirmed" },
+        { "description": "Pedido pronto não pode ser reprocessado", "location": "painel/server.js:334", "confidence": "confirmed" }
+      ],
+      "dependencies": ["painel-clientes", "motor-agenda-ics", "motor-agendamento", "infra-deploy"],
+      "algorithms": [
+        { "name": "fila serial com fases retomáveis", "location": "painel/lib/provisionar.js:159-208", "confidence": "confirmed" },
+        { "name": "sincronização do almoço recorrente", "location": "painel/lib/pausas.js:78-148", "confidence": "confirmed" }
+      ],
+      "complexity": "high"
+    },
+    {
+      "name": "painel-metricas",
+      "path": "painel",
+      "purpose": "Coleta eventos e mostra o funil e os números de cada salão",
+      "primary_files": ["painel/lib/metricas.js", "painel/lib/coletor.js", "painel/public/metricas.html", "painel/public/salao.html", "painel/public/metricas-comum.js"],
+      "functions": [
+        { "name": "criarColetor", "file": "painel/lib/coletor.js", "params": ["{token, limite}"], "returns": "Router", "confidence": "confirmed" },
+        { "name": "getMetricas", "file": "painel/lib/metricas.js", "params": ["slugs", "inicio", "fim"], "returns": "object", "confidence": "confirmed" },
+        { "name": "getSite", "file": "painel/lib/metricas.js", "params": ["inicio", "fim"], "returns": "object", "confidence": "confirmed" },
+        { "name": "getSalao", "file": "painel/lib/metricas.js", "params": ["slug", "inicio", "fim", "cfg", "agora"], "returns": "object", "confidence": "confirmed" },
+        { "name": "periodoUtc", "file": "painel/lib/metricas.js", "params": ["inicio", "fim", "agora"], "returns": "{dtInicio, dtFim}", "confidence": "confirmed" }
+      ],
+      "entities": [
+        {
+          "name": "lp_eventos",
+          "confidence": "confirmed",
+          "fields": [
+            { "name": "id", "type": "integer", "required": true },
+            { "name": "slug", "type": "text", "required": true },
+            { "name": "sessao_id", "type": "text", "required": true },
+            { "name": "tipo", "type": "text", "required": true },
+            { "name": "criado_em", "type": "text (UTC)", "required": false },
+            { "name": "utm_source", "type": "text", "required": true },
+            { "name": "utm_medium", "type": "text", "required": true },
+            { "name": "utm_campaign", "type": "text", "required": true }
+          ]
+        }
+      ],
+      "business_rules": [
+        { "description": "Contagens de funil são por sessão distinta", "location": "painel/lib/metricas.js:149-189", "confidence": "confirmed" },
+        { "description": "Período em dias de São Paulo", "location": "painel/lib/metricas.js:81-108", "confidence": "confirmed" },
+        { "description": "Tipos e slugs em lista fechada", "location": "painel/lib/metricas.js:44-71", "confidence": "confirmed" }
+      ],
+      "dependencies": ["motor-agendamento", "painel-clientes", "painel-cadastro-automatico"],
+      "algorithms": [
+        { "name": "ocupação e mapa de calor por salão", "location": "painel/lib/metricas.js:290-393", "confidence": "confirmed" }
+      ],
+      "complexity": "medium"
+    },
+    {
+      "name": "infra-deploy",
+      "path": ".",
+      "purpose": "Imagens, containers, túnel e scripts de operação",
+      "primary_files": ["app/Dockerfile", "painel/Dockerfile", "clientes/_template/docker-compose.yml", "dispatcher/docker-compose.yml", "waha/docker-compose.yml", "painel/docker-compose.yml", "cloudflared_config.yml", "scripts/novo-cliente.sh", "scripts/atualizar-cliente.sh", "scripts/trocar-chave-waha.sh"],
+      "functions": [],
+      "entities": [],
+      "business_rules": [
+        { "description": "Um container de aplicação e um de lembretes por cliente, com banco próprio", "location": "clientes/_template/docker-compose.yml:14-43", "confidence": "confirmed" },
+        { "description": "Uma imagem do motor para clientes e distribuidor", "location": "dispatcher/docker-compose.yml:16", "confidence": "confirmed" },
+        { "description": "Troca da chave do WAHA simula por padrão", "location": "scripts/trocar-chave-waha.sh:73-77", "confidence": "confirmed" }
+      ],
+      "dependencies": [],
+      "algorithms": [],
+      "complexity": "medium"
+    }
+  ]
+}

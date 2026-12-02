@@ -1,0 +1,1080 @@
+openapi: 3.0.3
+info:
+  title: SlotMe — API do painel
+  version: "1.0.0-legado"
+  description: |
+    Gerado pelo Reversa Redator a partir do código da `origin/main` (`9bff85b`). Descreve o que o painel
+    faz **hoje**. Análise estática: nada foi executado.
+
+    **Acesso.** Pela internet passam só três rotas: `POST /api/pedidos`, `GET /api/pedidos/{protocolo}/status`
+    e `POST /api/evento`. Todo o resto só responde na **rede local** (sem cabeçalhos do Cloudflare e com `Host`
+    local) e exige o cookie de sessão. De fora, o resto responde 404, e não 403.
+    As rotas públicas aparecem sem `security`; as de administração usam `cookieAuth`.
+
+    Escala nos campos `x-confianca`: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
+    Falhas conhecidas em `x-falhas`, com os códigos de `code-analysis.md`.
+    Detalhes: `cadastro-automatico/contracts.md`, `painel-de-clientes/contracts.md`, `metricas-de-funil/contracts.md`.
+servers:
+  - url: https://cadastro.agendamentos.app.br
+    description: Internet (só as três rotas públicas)
+  - url: http://192.168.1.100:8099
+    description: Rede local (administração completa)
+tags:
+  - name: Pedidos (site)
+    description: Cadastro automático, chamado pelo site do SlotMe
+  - name: Métricas (coletor)
+    description: Eventos das páginas
+  - name: Sessão
+  - name: Salões
+  - name: Pedidos (administração)
+  - name: Métricas (administração)
+
+paths:
+  /api/pedidos:
+    post:
+      tags: [Pedidos (site)]
+      summary: Recebe um pedido de cadastro do site
+      description: |
+        Pública. Corpo de até 4 MB (fotos em base64). Limite de 3 por hora por IP; CORS só do site.
+        Valida com rigor, registra num arquivo e cria o salão numa fila, uma fase por vez.
+        Responde 202 antes de terminar. Reenviar o mesmo protocolo devolve o que já existe (200), **incluindo a chave**.
+        Acima de `PEDIDOS_MAX_DIA` (padrão 5) criações em 24 horas, o pedido fica `aguardando`.
+      x-confianca: "🟢"
+      x-falhas:
+        - "CA-01 (Crítica): `$` no nome do negócio; corrigida na origin/main"
+        - "CA-02 (Alta): o endereço pode coincidir com o de um salão existente"
+        - "CA-03 (Alta): `pronto` com fase falha não pode ser reprocessado"
+        - "CA-04 (Alta): horários diferentes por dia abrem o salão quando ele está fechado"
+        - "CA-06: repetir o protocolo devolve a chave que libera o link da agenda"
+        - "CA-07: a posse do e-mail e do WhatsApp não é confirmada"
+        - "CA-14: o 409 revela se um e-mail ou WhatsApp já está cadastrado"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PedidoCadastro" }
+      responses:
+        "200":
+          description: Protocolo já registrado; devolve o que existe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PedidoAceito" }
+        "202":
+          description: Registrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PedidoAceito" }
+        "400":
+          description: Validação. A mensagem diz o campo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "409":
+          description: Já existe um cadastro com este e-mail ou WhatsApp
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  erro: { type: string }
+                  codigo: { type: string, example: duplicado }
+        "429":
+          description: Muitos cadastros deste endereço. Tente de novo mais tarde ou chame no WhatsApp.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "500":
+          description: Falha ao registrar o cadastro.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+    get:
+      tags: [Pedidos (administração)]
+      summary: Lista os pedidos
+      description: Sem os campos `pedido` e `log_docker`; acrescenta `negocio` (nome). Do mais recente ao mais antigo.
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Resumos dos pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ResumoPedido" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+
+  /api/pedidos/{protocolo}/status:
+    get:
+      tags: [Pedidos (site)]
+      summary: Situação de um pedido
+      description: |
+        Pública, com limite de 30 por minuto por IP. Com o pedido `pronto` **e** a `chave` certa, devolve também
+        o link da agenda do dono (que dá acesso a nomes e telefones dos clientes finais).
+      x-confianca: "🟢"
+      parameters:
+        - name: protocolo
+          in: path
+          required: true
+          schema: { type: string, pattern: "^SLT-[A-Z0-9]{6}$" }
+        - name: chave
+          in: query
+          required: false
+          description: Chave devolvida no POST (32 caracteres hexadecimais)
+          schema: { type: string }
+      responses:
+        "200":
+          description: Situação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { $ref: "#/components/schemas/StatusPedido" }
+                  url: { type: string, format: uri }
+                  agenda: { type: string, format: uri, description: Só com pedido `pronto` e a chave certa }
+        "404":
+          description: Protocolo desconhecido ou fora do formato
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "429": { description: Limite excedido }
+
+  /api/pedidos/{protocolo}/reprocessar:
+    post:
+      tags: [Pedidos (administração)]
+      summary: Libera um pedido aguardando ou tenta de novo um com erro
+      description: |
+        Recusa `provisionando` e `pronto`. Põe o pedido em `recebido` e o enfileira; continua das fases que faltam.
+        A tela de métricas é a única interface que chama esta rota.
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: protocolo
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Enfileirado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404":
+          description: pedido não encontrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "409":
+          description: "`já está em andamento` ou `pedido já concluído`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /api/evento:
+    post:
+      tags: [Métricas (coletor)]
+      summary: Registra um evento de página (landing page ou cadastro do site)
+      description: |
+        Pública. Aceita JSON ou `text/plain` com JSON. Token em `X-Metrics-Token` ou no campo `_token`.
+        Sem `METRICS_TOKEN` configurado, recusa tudo. Falha de gravação responde 200. Limite de 300 por minuto por IP.
+        O token **não é segredo**: vai nas páginas públicas (ME-05).
+        Em produção, o corpo JSON é lido antes pelo analisador global de 1 MB; o limite de 2 KB vale só para texto puro (ME-08).
+      x-confianca: "🟢"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventoPagina" }
+          text/plain:
+            schema:
+              type: string
+              description: JSON do mesmo formato, em texto (permite `sendBeacon` entre domínios, sem preflight)
+      responses:
+        "200":
+          description: Aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        "400": { description: Corpo ilegível, tipo, sessão ou slug inválido (sem corpo) }
+        "403": { description: Token ausente ou errado (sem corpo) }
+        "413": { description: Texto puro acima de 2 KB }
+        "429": { description: Limite excedido }
+    options:
+      tags: [Métricas (coletor)]
+      summary: Preflight de CORS
+      description: Métodos `POST` e `OPTIONS`, cabeçalhos `Content-Type` e `X-Metrics-Token`, validade de 86400 s. Origem aberta.
+      x-confianca: "🟢"
+      responses:
+        "204": { description: Preflight aceito }
+
+  /api/login:
+    post:
+      tags: [Sessão]
+      summary: Entra no painel
+      description: |
+        Senha única (`PAINEL_SENHA`). Cinco erros em 15 minutos bloqueiam novas tentativas (acertos não contam).
+        O cookie é assinado, `httpOnly`, `sameSite=strict`, **sem** `secure`, com valor fixo e validade de 8 horas (PC-11).
+      x-confianca: "🟢"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [senha]
+              properties:
+                senha: { type: string }
+      responses:
+        "200":
+          description: Entrou; define o cookie `painel_auth`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+        "401":
+          description: senha incorreta
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "429": { description: Muitas tentativas }
+
+  /api/logout:
+    post:
+      tags: [Sessão]
+      summary: Sai do painel
+      x-confianca: "🟢"
+      responses:
+        "200":
+          description: Cookie removido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+
+  /api/sessao:
+    get:
+      tags: [Sessão]
+      summary: Informa se há sessão válida
+      x-confianca: "🟢"
+      responses:
+        "200":
+          description: Situação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logado: { type: boolean }
+
+  /api/meta:
+    get:
+      tags: [Sessão]
+      summary: Listas de temas, perfis e chaves editáveis do .env
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Listas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  temas: { type: array, items: { type: string } }
+                  perfis: { type: array, items: { type: string } }
+                  envEditaveis: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+
+  /api/clientes:
+    get:
+      tags: [Salões]
+      summary: Lista os salões, com a situação lida do Docker
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Salões
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ResumoSalao" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+    post:
+      tags: [Salões]
+      summary: Cria a pasta de um salão novo
+      description: |
+        Valida tudo **antes** de tocar no disco. O salão nasce com `WEBHOOK_TOKEN`, `AGENDA_ICS_SEGREDO` e os dados
+        do WAHA do painel. Não sobe containers (use "aplicar").
+      x-confianca: "🟢"
+      x-falhas:
+        - "PC-06: o modo de WhatsApp proposto pela tela é `proprio`, e o endereço e o CORS ficam com o valor de exemplo"
+        - "PC-09: o slug aceita ponto e `_`, que quebram o DNS"
+        - "PC-12: a criação pela tela tem dois passos; se o segundo falhar, o salão fica pela metade"
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, porta, tema, dados]
+              properties:
+                slug: { type: string, pattern: "^[a-zA-Z0-9._-]+$" }
+                porta: { type: integer }
+                tema: { type: string, description: "`tema_1` a `tema_8` ou `custom`" }
+                perfil: { type: string, default: profissional }
+                dados: { $ref: "#/components/schemas/Ficha" }
+      responses:
+        "200":
+          description: Criado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  slug: { type: string }
+                  porta: { type: integer }
+                  tema: { type: string }
+                  perfil: { type: string }
+        "400":
+          description: Validação (slug, porta, tema, perfil, pasta existente, porta em uso, molde ausente)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+
+  /api/clientes/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      tags: [Salões]
+      summary: Lê a ficha e as chaves editáveis do .env
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Ficha e `.env`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SalaoCompleto" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404":
+          description: cliente não existe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+    put:
+      tags: [Salões]
+      summary: Grava a ficha e as chaves editáveis do .env
+      description: |
+        Valida, renumera os profissionais pela posição, substitui o `dados.json` **sem mesclar** e altera no `.env`
+        só as chaves editáveis **não vazias**. Depois sincroniza o almoço na agenda Google. Não aplica nos containers.
+      x-confianca: "🟢"
+      x-falhas:
+        - "PC-01, NO-03 (Alta): a tela remonta a ficha e perde `email_dono`, `rede_social`, `og_imagem`, o e-mail dos profissionais e chaves extras"
+        - "PC-02 (Alta): mensagens de várias linhas viram uma variação por linha; as boas-vindas personalizadas se perdem"
+        - "PC-04: `BLOQUEAR_DIA_ATUAL` não é gravado"
+        - "PC-05: campo vazio do .env não pode ser gravado"
+        - "AG-01: os IDs dos profissionais são sempre a posição"
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SalaoCompleto" }
+      responses:
+        "200":
+          description: Gravado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  almoco:
+                    nullable: true
+                    allOf:
+                      - $ref: "#/components/schemas/ResultadoAlmoco"
+        "400":
+          description: Validação ou salão inexistente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+    delete:
+      tags: [Salões]
+      summary: Exclui o salão
+      description: |
+        Para e remove os containers (`compose down`), registra no log as agendas Google que sobram e apaga a pasta.
+        Segue mesmo se o `down` falhar. **Não** apaga DNS, rota do túnel nem o registro do pedido, e não faz cópia do banco.
+      x-confianca: "🟢"
+      x-falhas:
+        - "PC-03 (Alta): o endereço antigo continua ativo e pode abrir outro salão"
+        - "PC-08: sem cópia do banco"
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Excluído
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404":
+          description: cliente não existe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "500":
+          description: Erro ao excluir
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /api/clientes/{slug}/pausar:
+    post:
+      tags: [Salões]
+      summary: Pausa os containers do salão
+      description: "`docker compose stop`. Preserva pasta, banco, ficha e fotos."
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200": { $ref: "#/components/responses/OkSimples" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/SalaoInexistente" }
+        "500":
+          description: Erro do Docker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /api/clientes/{slug}/reativar:
+    post:
+      tags: [Salões]
+      summary: Religa os containers do salão
+      description: "`docker compose start`, sem recriar nem rodar o seed. Um salão pausado reativado volta com a imagem e o `.env` de antes."
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200": { $ref: "#/components/responses/OkSimples" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/SalaoInexistente" }
+        "500":
+          description: Erro do Docker
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /api/clientes/{slug}/aplicar:
+    post:
+      tags: [Salões]
+      summary: Sobe, carrega a ficha e reinicia os containers
+      description: |
+        Responde **na hora** com `subindo em segundo plano`. Em segundo plano executa `up -d`, `run --rm app node seed.js`
+        e `restart`. A falha só aparece no log do painel (PC-10). Sem trava contra duas aplicações ao mesmo tempo.
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: Aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  log: { type: string, example: subindo em segundo plano }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/SalaoInexistente" }
+
+  /api/clientes/{slug}/agendas:
+    post:
+      tags: [Salões]
+      summary: Cria as agendas Google dos profissionais que ainda não têm
+      description: |
+        Síncrona e idempotente. Cria uma agenda por profissional sem `calendar_id` e compartilha, com permissão de edição,
+        com o dono, o profissional e a administração. Para no primeiro erro. Exige `negocio.email_dono`.
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: Resultado, com `ok` verdadeiro se não houve erros
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResultadoAgendas" }
+        "400":
+          description: Erro, por exemplo `negocio.email_dono é obrigatório`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/SalaoInexistente" }
+
+  /api/clientes/{slug}/cloudflare:
+    post:
+      tags: [Salões]
+      summary: Publica o endereço do salão (DNS e rota do túnel)
+      description: |
+        Cria o CNAME e acrescenta a rota acima do `http_status:404`. **Responde antes** de reiniciar o túnel;
+        `reload` é sempre `true`. Não confere se o salão existe e não evita rota repetida (chamar duas vezes
+        acrescenta duas entradas iguais).
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [porta]
+              properties:
+                porta: { type: integer, minimum: 1024, maximum: 65535 }
+      responses:
+        "200":
+          description: Resultado parcial
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  dns: { type: boolean }
+                  config: { type: boolean }
+                  reload: { type: boolean, description: Fixo em `true` (CA-08) }
+                  avisos: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+
+  /api/clientes/{slug}/agenda-links:
+    get:
+      tags: [Salões]
+      summary: Links da agenda por assinatura (do dono e de cada profissional)
+      description: "Domínio fixo `<slug>.agendamentos.app.br`, que pode diferir do endereço real de salões antigos (AG-07)."
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+      responses:
+        "200":
+          description: Links
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ativo: { type: boolean, description: Falso sem `AGENDA_ICS_SEGREDO` }
+                  dono: { type: string }
+                  profissionais:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        nome: { type: string }
+                        url: { type: string }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/SalaoInexistente" }
+        "500":
+          description: Erro
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /api/next-porta:
+    get:
+      tags: [Salões]
+      summary: Próxima porta livre
+      description: A maior porta em uso mais um, a partir de 8090, pulando as reservadas do servidor.
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Porta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  porta: { type: integer }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+
+  /api/metricas:
+    get:
+      tags: [Métricas (administração)]
+      summary: Métricas de todos os salões e do site
+      description: Pessoas distintas por tipo, em dias de São Paulo. Sem datas, os últimos 30 dias.
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Inicio"
+        - $ref: "#/components/parameters/Fim"
+      responses:
+        "200":
+          description: Métricas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clientes:
+                    type: object
+                    additionalProperties: { $ref: "#/components/schemas/MetricasSalao" }
+                  site:
+                    type: object
+                    additionalProperties: { $ref: "#/components/schemas/MetricasSite" }
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "500":
+          description: Falha ao carregar métricas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+  /api/metricas/salao/{slug}:
+    get:
+      tags: [Métricas (administração)]
+      summary: Detalhe de um salão
+      description: Serviços mais agendados (8), profissionais com ocupação, mapa de calor e a ficha de apoio (expediente, folgas, endereço).
+      x-confianca: "🟢"
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Slug"
+        - $ref: "#/components/parameters/Inicio"
+        - $ref: "#/components/parameters/Fim"
+      responses:
+        "200":
+          description: Detalhe
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ficha:
+                    type: object
+                    properties:
+                      nome: { type: string }
+                      profissionais: { type: integer }
+                      whatsapp: { type: string }
+                      url: { type: string }
+                      expedienteInicio: { type: integer }
+                      expedienteFim: { type: integer }
+                      folgas: { type: array, items: { type: integer } }
+                  metricas:
+                    type: object
+                    description: Como em `MetricasSalao`, mais `periodo`, `servicos`, `profissionais` e `calor`
+                    additionalProperties: true
+        "401": { $ref: "#/components/responses/NaoAutenticado" }
+        "404": { $ref: "#/components/responses/SalaoInexistente" }
+        "500":
+          description: Falha ao carregar o salão
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: painel_auth
+      description: Cookie assinado, valor fixo `ok`, 8 horas. Só na rede local.
+
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      description: Nome da pasta do salão. Só algumas rotas validam o formato (PC-09).
+      schema: { type: string }
+    Inicio:
+      name: inicio
+      in: query
+      required: false
+      description: Primeiro dia, AAAA-MM-DD, em horário de São Paulo
+      schema: { type: string, format: date }
+    Fim:
+      name: fim
+      in: query
+      required: false
+      schema: { type: string, format: date }
+
+  responses:
+    NaoAutenticado:
+      description: não autenticado (sem cookie válido)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              erro: { type: string, example: não autenticado }
+    SalaoInexistente:
+      description: "`cliente '<slug>' não existe`"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erro" }
+    OkSimples:
+      description: Feito
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok: { type: boolean, example: true }
+
+  schemas:
+    Erro:
+      type: object
+      properties:
+        erro: { type: string }
+
+    StatusPedido:
+      type: string
+      enum: [recebido, aguardando, provisionando, pronto, erro]
+
+    PedidoAceito:
+      type: object
+      properties:
+        ok: { type: boolean }
+        protocolo: { type: string }
+        slug: { type: string }
+        url: { type: string, format: uri }
+        status: { $ref: "#/components/schemas/StatusPedido" }
+        chave:
+          type: string
+          description: Segredo de 32 caracteres hexadecimais; libera o link da agenda do dono quando o pedido fica `pronto`
+
+    PedidoCadastro:
+      type: object
+      required: [versao, protocolo, consentimentos, contato, negocio, servicos, profissionais, horarios, visual]
+      description: O que o painel exige. O lado do site fica em outro repositório (🔴).
+      properties:
+        versao: { type: integer, enum: [1, 2], description: "A versão 2 acrescenta cor própria e avisos por WhatsApp" }
+        protocolo: { type: string, pattern: "^SLT-[A-Z0-9]{6}$", description: Gerado pelo site }
+        consentimentos:
+          type: object
+          required: [termo_teste, lgpd]
+          properties:
+            termo_teste: { type: boolean, description: Precisa ser `true` }
+            lgpd: { type: boolean, description: Precisa ser `true` }
+        contato:
+          type: object
+          required: [nome, whatsapp, email_google]
+          properties:
+            nome: { type: string, maxLength: 80 }
+            whatsapp: { type: string, pattern: "^55[1-9]\\d9\\d{8}$" }
+            email_google: { type: string, description: "Só Gmail, iCloud, me.com ou mac.com; até 120 caracteres" }
+        negocio:
+          type: object
+          required: [nome, cidade]
+          properties:
+            nome: { type: string, maxLength: 80, description: Sem `$` }
+            cidade: { type: string, maxLength: 80 }
+            bairro: { type: string, maxLength: 80, description: Não vai para a ficha }
+            instagram: { type: string, maxLength: 80 }
+            especialidade_rotulo: { type: string, maxLength: 80 }
+        servicos:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            type: object
+            required: [nome, duracao_min, valor]
+            properties:
+              nome: { type: string, description: Único na lista }
+              duracao_min: { type: integer, minimum: 5, maximum: 600 }
+              valor: { type: number, exclusiveMinimum: true, minimum: 0, maximum: 99999.99 }
+        profissionais:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            required: [nome, servicos]
+            properties:
+              nome: { type: string }
+              email: { type: string }
+              servicos: { type: array, minItems: 1, items: { type: string }, description: Nomes da lista geral }
+              horario_diferente: { type: string, maxLength: 200, description: Vira só um aviso }
+              pausa: { $ref: "#/components/schemas/Pausa" }
+              foto: { type: string, nullable: true, description: "`data:image/jpeg;base64,...`, de 100 bytes a 600 KB" }
+        horarios:
+          type: object
+          required: [semana]
+          properties:
+            semana:
+              type: array
+              minItems: 7
+              maxItems: 7
+              items:
+                type: object
+                properties:
+                  dia: { type: integer, minimum: 0, maximum: 6 }
+                  aberto: { type: boolean }
+                  abre: { type: string, example: "09:00" }
+                  fecha: { type: string, example: "18:00" }
+            pausa: { $ref: "#/components/schemas/Pausa" }
+            pausa_por_profissional: { type: boolean }
+        visual:
+          type: object
+          required: [tema]
+          properties:
+            tema: { type: string, description: "`tema_1` a `tema_8`, `auto` ou `custom` (só na versão 2)" }
+            tema_sugerido: { type: string }
+            tema_custom:
+              type: object
+              properties:
+                cor_primaria: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+                cor_destaque: { type: string }
+                modo: { type: string, enum: [claro, escuro] }
+            perfil: { type: string }
+        avisos_whatsapp:
+          type: object
+          properties:
+            ativo: { type: boolean }
+            numero: { type: string }
+        observacoes: { type: string, maxLength: 1000, description: Não vai para a ficha }
+
+    Pausa:
+      type: object
+      nullable: true
+      description: Almoço. Fim depois do início; no cadastro do site, dentro do horário de funcionamento.
+      properties:
+        inicio: { type: string, example: "12:00" }
+        fim: { type: string, example: "13:00" }
+        evento_id: { type: string, description: Preenchido pelo sistema (ID da série na agenda Google) }
+
+    ResumoPedido:
+      type: object
+      properties:
+        protocolo: { type: string }
+        status: { $ref: "#/components/schemas/StatusPedido" }
+        slug: { type: string }
+        url: { type: string }
+        porta: { type: integer, nullable: true }
+        contato:
+          type: object
+          properties:
+            nome: { type: string }
+            email: { type: string }
+            whatsapp: { type: string }
+        fases:
+          type: object
+          description: Cada fase (`config`, `google`, `almoco`, `fotos`, `docker`, `dns`) é `ok` ou `falhou`
+          additionalProperties: { type: string, enum: [ok, falhou] }
+        avisos: { type: array, items: { type: string } }
+        erro: { type: string, nullable: true, description: Até 2000 caracteres }
+        criado_em: { type: string, format: date-time }
+        atualizado_em: { type: string, format: date-time }
+        trial_ate: { type: string, format: date-time, description: Fim do teste de 30 dias; nada o aplica }
+        chave_status: { type: string }
+        negocio: { type: string }
+
+    ResumoSalao:
+      type: object
+      properties:
+        slug: { type: string }
+        nome: { type: string }
+        porta: { type: string }
+        tema: { type: string }
+        erro: { type: string, nullable: true }
+        ativo:
+          type: boolean
+          nullable: true
+          description: "`true` rodando, `false` parado, `null` nunca aplicado ou Docker indisponível"
+
+    SalaoCompleto:
+      type: object
+      properties:
+        dados: { $ref: "#/components/schemas/Ficha" }
+        env:
+          type: object
+          description: Só as chaves editáveis do `.env` (valor vazio é ignorado ao gravar)
+          additionalProperties: { type: string }
+
+    Ficha:
+      type: object
+      description: "`dados.json` do salão. Os campos que a tela do painel **não** reenvia estão marcados."
+      properties:
+        negocio:
+          type: object
+          properties:
+            nome: { type: string }
+            subtitulo: { type: string }
+            cidade: { type: string }
+            telefone: { type: string }
+            whatsapp_contato: { type: string }
+            whatsapp_aviso: { type: string }
+            telegram_chat_id: { type: string }
+            calendar_central: { type: string }
+            permitir_dois_servicos: { type: boolean }
+            tema_custom: { type: object, additionalProperties: true }
+            email_dono: { type: string, description: A tela não reenvia; some ao salvar (PC-01) }
+            rede_social: { type: string, description: A tela não reenvia; nenhum código a lê }
+            og_imagem: { type: string, description: A tela não reenvia; some ao salvar }
+        mensagens:
+          type: object
+          description: Tipo da mensagem para texto ou lista de textos
+          additionalProperties: true
+        profissionais:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer, description: A tela não envia; o servidor usa a posição }
+              nome: { type: string }
+              calendar_id: { type: string }
+              email: { type: string, description: A tela não reenvia; some ao salvar }
+              subject_email: { type: string, nullable: true }
+              foto_url: { type: string }
+              telegram_chat_id: { type: string }
+              pausa: { $ref: "#/components/schemas/Pausa" }
+              servicos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    nome: { type: string }
+                    duracao_min: { type: integer }
+                    valor: { type: number }
+
+    ResultadoAlmoco:
+      type: object
+      properties:
+        criados: { type: array, items: { type: string } }
+        alterados: { type: array, items: { type: string } }
+        removidos: { type: array, items: { type: string } }
+        avisos: { type: array, items: { type: string } }
+
+    ResultadoAgendas:
+      type: object
+      properties:
+        ok: { type: boolean }
+        criadas:
+          type: array
+          items:
+            type: object
+            properties:
+              profissional: { type: string }
+              calendar_id: { type: string }
+        jaExistiam: { type: array, items: { type: object, additionalProperties: true } }
+        naoTentadas: { type: array, items: { type: string } }
+        erros:
+          type: array
+          items:
+            type: object
+            properties:
+              profissional: { type: string }
+              erro: { type: string }
+
+    EventoPagina:
+      type: object
+      required: [slug, sessaoId, tipo]
+      properties:
+        slug: { type: string, pattern: "^[a-z0-9_-]{1,40}$", description: Pasta de salão ou slug extra }
+        sessaoId: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+        tipo:
+          type: string
+          enum:
+            - lp_vista
+            - lp_clicou_agendar
+            - lp_clicou_whatsapp
+            - lp_clicou_cliente
+            - lp_enviou_formulario
+            - cad_vista
+            - cad_etapa_voce
+            - cad_etapa_negocio
+            - cad_etapa_servicos
+            - cad_etapa_equipe
+            - cad_etapa_horarios
+            - cad_etapa_visual
+            - cad_etapa_revisao
+            - cad_enviado
+            - cad_erro_envio
+        utm_source: { type: string, pattern: "^[a-z0-9._-]{1,60}$", description: Inválido vira vazio }
+        utm_medium: { type: string }
+        utm_campaign: { type: string }
+        _token: { type: string, description: Alternativa ao cabeçalho `X-Metrics-Token` }
+
+    MetricasSalao:
+      type: object
+      properties:
+        nome: { type: string }
+        lp: { type: object, additionalProperties: { type: integer } }
+        funil:
+          type: object
+          description: Pessoas distintas por passo
+          properties:
+            pagina_vista: { type: integer }
+            profissional_selecionado: { type: integer }
+            servico_selecionado: { type: integer }
+            horario_selecionado: { type: integer }
+            dados_preenchidos: { type: integer }
+            agendamento_criado: { type: integer }
+        agendamentosConfirmados: { type: integer }
+        agendamentosCancelados: { type: integer }
+        porDia: { type: object, additionalProperties: { type: integer }, description: Dia de São Paulo para total criado }
+        ultimoAgendamento: { type: string, format: date-time, nullable: true }
+
+    MetricasSite:
+      type: object
+      properties:
+        visitas: { type: integer }
+        cliques: { type: object, additionalProperties: { type: integer } }
+        funil:
+          type: array
+          items:
+            type: object
+            properties:
+              tipo: { type: string }
+              pessoas: { type: integer }
+        erros_envio: { type: integer }
+        por_origem:
+          type: array
+          items:
+            type: object
+            properties:
+              origem: { type: string, description: "`(direto)` se a sessão não traz origem" }
+              visitas: { type: integer }
+              funil: { type: array, items: { type: object, additionalProperties: true } }
+              erros_envio: { type: integer }

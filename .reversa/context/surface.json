@@ -1,0 +1,89 @@
+{
+  "generated_at": "2026-11-27T00:00:00Z",
+  "project_root": "C:/Projetos/Agenda_de_Servicos",
+  "languages": [
+    { "name": "JavaScript", "extensions": [".js"], "file_count": 48 },
+    { "name": "HTML", "extensions": [".html"], "file_count": 5 },
+    { "name": "CSS", "extensions": [".css"], "file_count": 4 },
+    { "name": "Shell", "extensions": [".sh"], "file_count": 3 }
+  ],
+  "primary_language": "JavaScript",
+  "frameworks": [
+    { "name": "Express", "version": "4.22.2", "source": "app/package-lock.json, painel/package-lock.json" },
+    { "name": "better-sqlite3 (motor)", "version": "12.11.1", "source": "app/package-lock.json" },
+    { "name": "better-sqlite3 (painel)", "version": "9.6.0", "source": "painel/package-lock.json" },
+    { "name": "googleapis", "version": "144.0.0", "source": "app/package-lock.json" },
+    { "name": "node-cron", "version": "3.0.3", "source": "app/package-lock.json" },
+    { "name": "Tailwind CSS (CDN)", "version": "sem versão fixa", "source": "app/public/index.html" }
+  ],
+  "package_manager": "npm",
+  "entry_points": [
+    { "path": "app/server.js", "type": "server_entry" },
+    { "path": "app/cron-lembretes.js", "type": "worker_entry" },
+    { "path": "app/webhook-dispatcher.js", "type": "worker_entry" },
+    { "path": "app/seed.js", "type": "cli_entry" },
+    { "path": "painel/server.js", "type": "server_entry" },
+    { "path": "painel/compartilhar-admin.js", "type": "cli_entry" },
+    { "path": "painel/gerar-segredos-agenda.js", "type": "cli_entry" },
+    { "path": "scripts/novo-cliente.sh", "type": "cli_entry" },
+    { "path": "scripts/atualizar-cliente.sh", "type": "cli_entry" }
+  ],
+  "config_files": [
+    "clientes/_template/.env",
+    "clientes/_template/dados.json",
+    "app/jest.config.js",
+    "cloudflared_config.yml",
+    ".gitattributes",
+    ".gitignore"
+  ],
+  "ci_cd": [],
+  "docker": {
+    "dockerfile": ["app/Dockerfile", "painel/Dockerfile"],
+    "compose": [
+      "clientes/_template/docker-compose.yml",
+      "painel/docker-compose.yml",
+      "waha/docker-compose.yml",
+      "dispatcher/docker-compose.yml"
+    ]
+  },
+  "database_hints": [
+    { "path": "app/db.js", "type": "sqlite_ddl_in_code" },
+    { "path": "painel/lib/metricas.js", "type": "sqlite_ddl_in_code" },
+    { "path": "painel/lib/pedidos-store.js", "type": "json_file_store" }
+  ],
+  "integrations": ["Google Calendar", "WAHA (WhatsApp)", "Telegram Bot API", "Cloudflare API/Tunnel", "Docker Engine"],
+  "test_framework": "Jest",
+  "test_file_count": 9,
+  "modules": [
+    "motor-agendamento",
+    "motor-whatsapp",
+    "motor-notificacoes",
+    "motor-agenda-ics",
+    "motor-interface",
+    "painel-clientes",
+    "painel-cadastro-automatico",
+    "painel-metricas",
+    "infra-deploy"
+  ],
+  "total_files": 84,
+  "organization_suggestion": {
+    "granularity": "feature",
+    "rationale": "Há rotas HTTP, mas boa parte do sistema roda fora delas (cron, webhook, fila de cadastro, scripts) e as pastas não seguem domínios, então nenhum sinal domina.",
+    "signals": [
+      { "type": "centralized_routing_not_dominant", "evidence": ["app/server.js", "painel/server.js"] },
+      { "type": "non_http_flows", "evidence": ["app/cron-lembretes.js", "app/webhook-dispatcher.js", "painel/lib/provisionar.js"] }
+    ],
+    "features": [
+      "agendamento-online",
+      "lembretes-e-respostas-whatsapp",
+      "avisos-a-gestao",
+      "agenda-por-assinatura",
+      "personalizacao-por-cliente",
+      "cadastro-automatico",
+      "painel-de-clientes",
+      "almoco-por-profissional",
+      "metricas-de-funil",
+      "provisionamento-e-deploy"
+    ]
+  }
+}
