@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 process.env.PROJETO_RAIZ = path.join(os.tmpdir(), 'painel-teste-seguranca');
 
-const { validarPedido, ErroPedido } = require('../lib/pedido');
+const { validarPedido, paraConfig, ErroPedido } = require('../lib/pedido');
 const { updateEnv, parseEnv } = require('../lib/env');
 
 function pedidoValido() {
@@ -77,5 +77,45 @@ describe('updateEnv — segunda proteção', () => {
   test('chave nova (acrescentada no fim) também é limpa', () => {
     const novo = updateEnv('A=1', { B: 'x\nCLIENTE=bya' });
     expect(parseEnv(novo)).toEqual({ A: '1', B: 'x CLIENTE=bya' });
+  });
+});
+
+// CA-01: o Docker Compose expande $VAR e ${VAR} dentro de valores do env_file.
+// Um nome de negócio como "X ${ALGUM_SEGREDO}" faria o segredo virar o prefixo
+// das mensagens de WhatsApp daquele salão.
+describe('CA-01 — "$" nunca chega ao .env', () => {
+  test.each(['Studio ${CHAVE}', 'Studio $CHAVE', 'Studio $$CHAVE', 'Studio $'])(
+    'nome do negócio "%s" é recusado', (nome) => {
+      const p = pedidoValido();
+      p.negocio.nome = nome;
+      expect(() => validarPedido(p)).toThrow(ErroPedido);
+      expect(() => validarPedido(p)).toThrow(/não pode ter o símbolo \$/);
+    },
+  );
+
+  test('"R$" continua aceito onde o texto não vai para o .env', () => {
+    const p = pedidoValido();
+    p.servicos[0].nome = 'Corte R$ 50';
+    p.profissionais[0].servicos = ['Corte R$ 50'];
+    p.observacoes = 'pacote por R$ 100';
+    expect(validarPedido(p)).toBe(true);
+  });
+
+  // Pedido antigo, gravado antes da validação, pode ser reprocessado: a conversão
+  // não revalida, então ela mesma precisa tirar o "$" do rótulo.
+  test('paraConfig tira o "$" do rótulo do WhatsApp', () => {
+    const p = pedidoValido();
+    p.negocio.nome = 'Studio ${CHAVE}';
+    expect(paraConfig(p, { slug: 'studio' }).env.WHATSAPP_PREFIXO_LABEL).toBe('Studio {CHAVE}');
+  });
+
+  test('updateEnv tira o "$" de chave existente e de chave nova, venha de onde vier', () => {
+    const novo = updateEnv('LABEL=antigo\n', { LABEL: 'a ${X} $Y $$Z', NOVA: '$W' });
+    expect(parseEnv(novo)).toEqual({ LABEL: 'a {X} Y Z', NOVA: 'W' });
+  });
+
+  test('updateEnv não mexe nas linhas que não foram pedidas', () => {
+    const novo = updateEnv('FIXA=${CLIENTE}-x\nLABEL=a\n', { LABEL: 'b' });
+    expect(novo).toContain('FIXA=${CLIENTE}-x');
   });
 });
